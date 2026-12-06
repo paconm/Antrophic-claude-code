@@ -152,3 +152,134 @@ or a small custom shader for erosion, bloom through the post-processing chain.
 
 Budget for phones (Balanced mode): at most 300 live particles and 6 additive full-screen-size layers
 per ability, and skip debris shards and bokeh dots in Performance mode.
+
+---
+
+# Batch 2 additions
+
+Clip numbers continue from batch 1 (clips 7 to 17). See `README.md` for the list.
+
+## New building blocks
+
+| Block | What it looks like | How to build it |
+| --- | --- | --- |
+| **Cel flame** | Flat, layered tongue shapes with hard edges. Three bands: pale core, mid hue, dark outline colour. No soft gradients. | Scrolling noise texture, thresholded into 3 steps in the fragment shader (`step` on noise plus height), on a camera-facing card or a cone mesh. Dark outer band makes it read on bright skies. |
+| **Rune circle** | Double ring, star or polygon lines inside, glyph marks around the rim, white core lines with a hue halo. | One textured quad on the ground, additive, slow rotation; inner and outer ring rotate in opposite directions. Draw in with a radial wipe (alpha by angle). |
+| **Chain bind** | Glowing links that appear one by one along a spiral around the target, with a brighter pulse travelling along them. | Instanced link mesh placed along a helix curve; reveal by index over 1 to 1.5 s; pulse = emissive boost where `abs(index - head) < 2`. Petal-shaped sparks shed at the newest link. |
+| **Faceted crystal** | Low-poly gem, flat-shaded facets, white outline glow, one saturated hue each. | Lathe or hand-built mesh with 6 to 8 sides, flat normals, fresnel rim pushed above bloom threshold. |
+| **Comet beam** | Bright ball head with a long tapering, streaked tail. | Sphere sprite head plus a trail ribbon whose width tapers to zero; streak texture scrolled along the length. |
+| **Shield, three styles** | (a) full sphere with scrolling texture, (b) thin arc outline only, (c) half dome with texture. | Sphere mesh, fresnel alpha, scrolling hex or noise texture; (b) is fresnel only with a high power. Flash the hit point on impact. |
+| **Ribbon swirl** | Two or three coloured ribbons winding around the body, bottom to top. | Trail ribbons following helix paths with different phase; two hues plus white. |
+| **Sphere outline pop** | A large thin circle outline that expands and fades in under 0.3 s. | Fresnel-only sphere or a ring sprite, scale 0.5 to 3, alpha to 0. |
+| **Dot burst** | 30 to 60 small round dots in two or three hues thrown outward, then drifting about 1 s. | Point sprites, strong initial velocity, heavy drag, slight upward drift. |
+| **Element orb** | A hovering core with its own secondary motion (fire: rising embers; lightning: arcs that reshape every frame; ice: sparkle shards) that tints the floor below. | White core sprite plus hue halo plus one element-specific emitter plus a point light or a ground decal in the same hue. |
+| **Spiral slash tunnel** | Concentric blade arcs forming a ring or tunnel around the target, blue-white. | 6 to 10 arc meshes at increasing radius, each rotating at a different speed, scrolled streak texture, drawn additive. |
+| **Smear frame** | For 2 to 4 frames the whole screen is a painted wash in the effect hues (red to orange to yellow). | Full-screen quad with a flow-noise gradient, shown 2 to 4 frames, in place of animating the move. |
+| **Inverted impact frame** | One or two frames: white background, subject and effect in black and one hue, black four-point stars. | Post-process: luminance threshold to two tones, invert, tint; overlay star sprites. Max 2 frames. |
+| **Dome burst** | Translucent hemisphere expanding from the impact with a pillar inside and rock debris. | Half-sphere mesh, fresnel alpha, scale up over 0.4 s; debris shards on ballistic paths. |
+| **Helix weapon aura** | Two ribbons twisting around the blade as a double helix, with rings that pulse along it. | Two trail ribbons parented to the blade with opposite phase; 3 ring sprites sliding hilt to tip. |
+| **Winged relic** | Fan of blade-shaped feathers, spiked halo, thin orbiting rings, altar with concentric rings and a swirling pool. | All simple meshes; the look comes from emissive seams, bloom and slow idle motion on every part. |
+
+## Clip 7: effect sampler (19 s, five effects on a mannequin)
+
+| Time | Effect | Layers |
+| --- | --- | --- |
+| 0.0 to 3.0 | **Blue cel flame aura** | Dark figure with a cyan outline; flat layered flame shapes, pale cyan core to deep blue edge; white flash at 0.5 s; cracked ground glowing cyan; floating shards and droplets. |
+| 3.5 to 8.0 | **Chain bind on a pillar** | White-violet rune circle on the ground (double ring, star lines, rim glyphs); purple chain drawn link by link spiralling up; magenta pulses run along it; petal sparks. |
+| 8.5 to 10.0 | **Three crystals** | Cyan, magenta, yellow faceted gems with white outline glow. |
+| 10.5 to 12.5 | **Cyan comet** | Ball head, long streaked tapering tail. |
+| 13.0 to 15.0 | **Three shields** | Textured sphere, thin arc outline, textured half dome. |
+
+Lesson: a sampler scene like this (dark grid floor, neutral mannequin, one effect at a time) is the
+right way to build and judge effects before they go into combat.
+
+## Clip 8: teleport (inside the fast-travel clip, 16 s)
+
+1. **Pre-cast** (about 0.5 s): rings on the ground under the caster, sparkle at the hand.
+2. **Wrap** (0.3 s): green and gold ribbons swirl around the body from the feet up.
+3. **Flash** (1 to 2 frames): the whole screen goes mint; some runs show a spiked mint sphere.
+4. **Arrival**: large thin sphere outline pops outward, a burst of white, mint and gold dots,
+   two ground rings expand, dots drift for about 1 s.
+
+Departure and arrival share one palette (mint, gold, white). The flash hides the position change.
+
+## Clip 9: anime-style fire ultimate (14 s, landscape, hand-drawn look)
+
+| Time | Beat |
+| --- | --- |
+| 0.0 to 2.5 | Charge: grey wind arcs circle the figure, orange streaks pull inward, a red orb forms at the chest, a vertical red flame rises. Night-blue sky with pink cel clouds. |
+| 3.0 to 3.5 | Ground erupts: cartoon flame bursts, rock spikes, smoke blobs, one pink slash. |
+| 4.0 to 5.0 | **Smear frames**: full-screen red to orange to yellow painted washes. |
+| 5.5 | Giant orange spinning vortex with magenta streaks. |
+| 6.0 | **Inverted impact frame**: white background, red and black shapes, black four-point stars. |
+| 6.5 to 8.0 | Dark-red fire pillar inside a translucent dome, rock debris flying. |
+| 8.5 on | Fade, debris still falling. |
+
+What makes it read as anime: hard-edged shapes, 2 or 3 flat tones per element, smear and impact
+frames instead of smooth motion, and a complementary accent (pink and magenta against orange).
+
+## Clip 10: element orb showcase (13 s, landscape)
+
+Three looping orbs side by side on a dark grid: fire (orange-yellow core, red embers rising),
+lightning (blue arcs that change shape every frame), ice or light (white core, sparkle shards).
+Each one casts its colour on the floor grid. The floor tint is what makes them sit in the scene.
+
+## Clip 11: sword skill with camera cut (16 s)
+
+On the attack input the camera cuts close, the world darkens, and a huge blue-white spiral ring of
+blade arcs surrounds the target (peak about 1.0 s). It ends in a red ground burst with an orange
+impact star, rings, radial lines and dark debris (2.0 s). The cold colour is the wind-up and the
+warm colour is the hit: a hue switch marks the impact. The pattern repeats at about 4.5 and 8.5 s.
+
+## Clip 14: fire katana (7 s, landscape, loops three times)
+
+| Time | Beat |
+| --- | --- |
+| 0.0 | Kneeling figure, long katana, dusk sky. |
+| 0.5 | Dome of orange cel flames with dark-red edges, grey smoke behind. |
+| 1.0 | Vertical ring of flame-shaped slashes (orange core, dark-red outline) plus a grey wind ring. |
+| 1.5 | Blade burns along its whole length; flames trail off the edge. |
+
+The dark-red outline on every flame shape keeps it readable against the bright dusk sky.
+
+## Clip 16: relic showcase and its "Awaken" sequence (22 s)
+
+A floating relic: dark glossy egg with glowing pink seams, fan wings of blue-white blade feathers,
+spiked halo ring, thin orbiting pink rings, a glowing altar with concentric rings and a swirling
+pool, purple nebula background with four-point sparkles.
+
+The on-screen description lists the full effect stack, which is a good checklist for any showcase:
+- glow on everything bright, nebula sky with stars;
+- rising sparks, four-point sparkles, small crystal shards orbiting;
+- spiral energy rings, a beam of light holding the object up, lightning crackling around it;
+- wings layered over black plates, flapping slowly; rotating rune circles, ripples, a ring of crystals.
+
+**Awaken sequence** (button or Space, also plays once on load): the shell shakes and splits, the
+heartbeat pulse speeds up, wings open wider, sparks are pulled inward, then a shockwave and flash,
+then everything settles back to idle. That is anticipation, gather, release, settle again.
+
+Only the solid parts export (OBJ or GLB); the effects are live and stay in the viewer.
+
+## Clip 17: particle sword and neon enemy (inside the tutorial)
+
+- Sword made of white-cyan particles with double-helix ribbons, pulsing: tip flare, three
+  horizontal rings sliding along the blade.
+- A second blade: teal katana whose temper line burns with teal flame, a small lantern charm
+  swinging from the pommel. A dangling charm gives secondary motion for free.
+- Neon enemy states shown in a test viewer: cyan beam, twin cyan and magenta beams, magenta pillar
+  with teal ground ring and confetti shards, cyan orb flash, large teal ring.
+
+## Building the batch 2 effects in The Seven Crowns
+
+- **Cel flame** fits the sprite shader in `c_shaders.js`: add a 3-step threshold mode selected by a
+  material flag, so one emitter can render soft (realistic) or stepped (stylised).
+- **Element orbs** map directly onto the 35 legendary orbs and the orb sites in `d_world.js`:
+  each element needs one core, one secondary emitter and a ground tint. Use the elements in `docs/LORE.md`.
+- **Teleport** suits fast travel between nations: ribbons, 2-frame flash, sphere pop, dot burst.
+  Reuse the flash uniform from the cinematics notes and honour the "reduce flashes" option.
+- **Hue switch on impact** (cold wind-up, warm hit) works for any element by going from the
+  element hue to white-hot at the hit frame.
+- **Smear and inverted impact frames** are post-process effects in `e_render.js`; cap at 4 and 2 frames.
+- **Chain bind** is a ready pattern for seals on the Void and Divine elements.
+- **Effect sandbox**: add a debug scene with a grid floor and a mannequin where each effect can be
+  fired alone. It speeds up tuning and doubles as showcase footage.

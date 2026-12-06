@@ -83,3 +83,46 @@ How it works:
 - Reflective water floor for Arcanum and the Lake of Seven: planar reflection in Cinematic mode,
   a cheap mirrored-sky approximation in Balanced and Performance.
 - Depth of field belongs to cinematics only, as already planned in the target architecture.
+
+---
+
+# Batch 2 additions
+
+## Clip 13: game intro built from code text (18 s)
+
+| Time | Beat |
+| --- | --- |
+| 0.0 | Dark blue screen, one thin curved line of tiny text. |
+| 1.0 | Rows of scrolling code text fill the screen; the curve thickens. |
+| 2.0 | The curve **opens into an eye**. Everything is made of text: the white of the eye is rows of text converging at both corners, the iris is concentric rings of cyan text, the pupil is empty black. |
+| 3.0 to 5.0 | The eye **looks left, right, centre**. Only the iris and pupil move. |
+| 6.0 to 8.0 | **Zoom in** until the iris fills the frame and the pupil is a large black disc. |
+| 9.0 | The lid **closes** to a curved band. |
+| 10.0 to 11.0 | The band reopens and the **game scene is behind it**. The lid is the wipe. |
+| 12.0 on | Game with its editor UI (a grid of effect thumbnails). |
+
+How it works:
+- **One material for everything.** Text glyphs are the only primitive, so the image feels designed.
+- **Give the logo a living gesture**: the look-around takes 2 s and makes people keep watching.
+- **The blink is the transition.** Closing hides the cut, opening reveals the game.
+- Two hues only: dark blue and cyan-white.
+- Whole intro is about 11 s. Short enough not to need a skip button, but offer one anyway.
+
+For The Seven Crowns: an intro where the seven element sigils or lore script lines form a crown or
+an eye, look once, and open onto the title screen in `i_main.js`. Draw it with instanced glyph
+quads; the same blink wipe can open Transcendence scenes.
+
+## Clip 16: showcase staging
+
+A single object centred over an altar, slow automatic orbit until the viewer touches it, title in
+the top left ("rarity" in small spaced capitals, name in large serif small caps), hint line at the
+bottom ("Drag to orbit, scroll to zoom, right-drag to pan"). Use this layout for the locker, orb
+inspection and gear previews.
+
+## More camera notes
+
+| Move | Use it for | Seen in |
+| --- | --- | --- |
+| Cut close on the input, darken the world | Making a normal skill feel like a finisher | Clip 11 |
+| Zoom into an object until it fills the screen, cut | Scene change without a fade | Clips 12 and 13 |
+| Auto-orbit until touched | Item and character showcases | Clip 16 |

@@ -99,3 +99,41 @@ Audio currently lives in `h_ui.js` and is synthesised with the Web Audio API.
   bubble, earth uses stone and gravel, and so on, so abilities of one element sound related.
 - Keep sub layers off on phone speakers in Performance mode; they cannot reproduce them and the
   energy only causes distortion.
+
+---
+
+# Batch 2 additions
+
+## Measured timings in batch 2
+
+Same method and limits as batch 1. Most batch 2 clips have music laid over them by the uploader
+(clip 15 has a song with lyrics), so sub hits often follow the music's beat, not the effect.
+
+**Clip 7 (effect sampler).** Sub hits at 0.20, 3.10, 3.95, 6.55, 7.70, 10.30, 12.30 and 13.15 s.
+Effects change at about 0, 3.5, 8.5, 10.5 and 13 s, so most section changes sit within 0.4 s of a
+sub hit: the creator cut the showcase to the beat.
+
+**Clip 8 (teleport).** One very strong sub hit at 12.25 s on the final teleport flash; the rest is
+quiet. One big hit for the one big moment.
+
+**Clip 11 (sword skill).** Fifteen low-mid onsets 0.4 to 0.55 s apart from 1.85 to 8.10 s (steps
+or a steady pulse), then a sub hit at 8.65 s and the loudest sub hit at 11.55 s.
+
+**Clip 12 (game-over screen).** Sub hits at 3.30, 4.25 and 4.55 s during the launch and fall. One
+quiet, almost purely high-frequency sound at 16.95 s as the RETRY lid opens: **UI sounds live in
+the highs, 15 dB under combat.** A strong sub hit at 19.75 s on the zoom transition.
+
+**Clip 14 (fire katana).** No sub at all until 3.15 s. Onsets at 0.05 (low-mid), 0.80 (mid), 2.00
+(mostly highs) and 2.70 s. Fire and blade sounds sit in the mids and highs, which fits crackle
+and steel.
+
+**Clip 16 (relic).** Three isolated sub hits at 4.60, 12.00 and 17.50 s, each louder than the last.
+
+Added lessons:
+- **Cut showcases to the beat** of the music; change effect on the downbeat.
+- **UI feedback is short and high**: clicks, lid opens and hovers above 3 kHz, quiet.
+- **Escalate**: when a sequence has three big hits, each should be louder than the one before.
+
+## Note on AI-made sound
+
+Nothing in batch 2 teaches sound design. The clip 3 workflow from batch 1 stays the reference.
