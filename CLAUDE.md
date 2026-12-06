@@ -68,3 +68,6 @@ The code is dense on purpose (it had to fit one HTML file). When you migrate it,
 - Photoreal characters need artist-made or scanned models. Budget time for asset work or buy a licensed pack.
 - Safari and iOS web views cap rendering at 60 fps. 120 Hz on iPhone needs a native build.
 - 4K at 120 fps is not realistic on phones. Offer the choice between quality and frame rate.
+
+## Toolchain notes
+Before using Blender, ForgeGUI, Claude Design or the Roblox Studio animation tools, read reference/claude-toolchain-notes.md. Update that file whenever you learn something new about these tools.
