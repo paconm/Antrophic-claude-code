@@ -58,6 +58,11 @@ The code is dense on purpose (it had to fit one HTML file). When you migrate it,
 - Romance stays non-sexual: flirting, a confession, at most a kiss.
 - The long arc: heroes transcend, then ascend to become gods of their element. Void and Divine are sealed special elements for the endgame.
 
+## Reference library
+- Read `docs/reference/README.md` before building or changing any combat effect, cinematic, sound or HUD element. It holds technique notes taken from reference videos the owner sent.
+- When the owner sends new reference videos, study them frame by frame and add the findings to those files.
+- Techniques only: never copy a character, logo, name, sound or UI art from a reference.
+
 ## Quality bar
 - 60 fps on a mid-range phone in Balanced mode, 120 fps capable on desktop and in native wrappers.
 - No console errors. Test on a 390 px wide viewport and on desktop.
