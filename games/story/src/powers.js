@@ -104,12 +104,12 @@ const xpNeed=l=>30+l*25;
 
 /* ---------- bond arts (earned through Bond Ranks, not bought) ---------- */
 ELEM.bond={n:'Bond',c:'#ff9ec4'};ELEM.legend={n:'Legend',c:'#ffd36b'};
-sk('b_ren','bond','bond',2,'Gravity Assist','a',{mp:12,pow:26,stun:.4,d:'Ren pins the enemy to the ground while you strike. 40% stun.'});
+sk('b_ren','bond','bond',2,'Gravity Assist','a',{mp:12,pow:26,stun:.4,d:'Ten pins the enemy to the ground while you strike. 40% stun.'});
 sk('b_lyra','bond','bond',2,'Starlight Volley','a',{mp:12,pow:9,hits:4,d:'Lyra\'s arrows and your power, falling together. Four hits.'});
 sk('b_torvin','bond','bond',2,'Forgewall Strike','a',{mp:12,pow:20,shield:30,d:'Torvin raises a wall of stone; you strike from behind it.'});
 sk('b_kaida','bond','bond',2,'Thunder Relay','a',{mp:12,pow:30,pierce:1,d:'Kaida passes you her lightning mid-strike. Ignores armor.'});
 sk('b_kael','bond','bond',2,'Twin Flames','a',{mp:12,pow:28,buff:1,d:'Kael\'s fire wraps around your attack. +40% damage for 2 turns.'});
-sk('l_ren','bond','bond',4,'Soulbound: Event Horizon','a',{mp:24,pow:58,stun:.5,d:'You and Ren bend space together. 50% stun.'});
+sk('l_ren','bond','bond',4,'Soulbound: Event Horizon','a',{mp:24,pow:58,stun:.5,d:'You and Ten bend space together. 50% stun.'});
 sk('l_lyra','bond','bond',4,'Soulbound: Dawnwind','a',{mp:24,pow:40,heal:30,d:'A storm of light-arrows that heals you as it strikes.'});
 sk('l_torvin','bond','bond',4,'Soulbound: Mountain Oath','a',{mp:22,pow:30,shield:60,d:'Torvin\'s oath made stone. Huge barrier.'});
 sk('l_kaida','bond','bond',4,'Soulbound: Stormheart','a',{mp:24,pow:15,hits:4,evade:1,d:'Four strikes riding the same lightning, then vanish.'});

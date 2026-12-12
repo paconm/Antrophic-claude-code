@@ -11,18 +11,18 @@ const LS={mem:{},get(k){try{const v=localStorage.getItem(k);return v!==null?v:(t
  keys(){let ks=[];try{for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i))}catch(e){}return[...new Set(ks.concat(Object.keys(this.mem)))]}};
 const jget=k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}};
 const ACC0=()=>({v:3,crowns:0,noAds:false,pacts:[],purchases:[],starter:false,pendingPhoenix:0,adDay:'',adCount:0,deleted:[],
- narr:{on:false,voice:null,rate:.86,pitch:.72},diff:'normal',renName:'Ren',wardrobe:[],gfx:{q:'high',fps:0},updated:0});
+ narr:{on:false,voice:null,rate:.86,pitch:.72},diff:'normal',renName:'Ten',wardrobe:[],gfx:{q:'high',fps:0},updated:0});
 function loadAcc(){ACC=Object.assign(ACC0(),jget('sc7_acc')||{});ACC.narr=Object.assign(ACC0().narr,ACC.narr||{});
  const meta=jget('sc7_meta');if(meta){if(meta.renName)ACC.renName=meta.renName;if(meta.diff)ACC.diff=meta.diff;LS.del('sc7_meta')}
  for(const ch of Object.keys(CHARS)){const old=jget('sc7_'+ch);if(old&&old.char){const m=migrate(old);m.life=1+allLives().filter(l=>l.char===ch).length;LS.set('sc7_life_'+m.id,JSON.stringify(m));LS.del('sc7_'+ch)}}}
 function saveAcc(){ACC.updated=now();LS.set('sc7_acc',JSON.stringify(ACC));Cloud.queue('account',()=>ACC)}
-function newState(ch,name,diff){const C=CHARS[ch];return{v:3,id:uid(),char:ch,renName:ch==='ren'?name:(ACC.renName||'Ren'),diff:diff||ACC.diff||'normal',
+function newState(ch,name,diff){const C=CHARS[ch];return{v:3,id:uid(),char:ch,renName:ch==='ren'?name:(ACC.renName||'Ten'),diff:diff||ACC.diff||'normal',
  lv:1,xp:0,sp:2,pts:0,stats:{...C.stats},aff:{...C.aff},skills:[...C.skills],equip:C.skills.filter(s=>SK[s].type==='a').slice(0,4),
  awaken:0,trait:null,traitB:null,cls:null,bonds:{},codex:['world','resonance'],titles:[],f:{},sc:C.start,
  gold:0,inv:{draught:1,ether:1,ember:0,phoenix:0},tree:[],tomes:{},sq:{},flirt:{},romance:null,partner:null,fought:{},brank:{},pact:null,
  gear:{inv:[STARTGEAR[ch]],eq:{weapon:STARTGEAR[ch]},look:{...LOOKS[ch]},orbs:[],orbEq:[],sets:{}},
  created:now(),updated:now(),life:1}}
-function migrate(s){const d=newState(s.char,s.renName||ACC.renName||'Ren',s.diff);const o=Object.assign(d,s);o.v=3;if(!o.id)o.id=uid();
+function migrate(s){const d=newState(s.char,s.renName||ACC.renName||'Ten',s.diff);const o=Object.assign(d,s);o.v=3;if(!o.id)o.id=uid();
  for(const k of['inv','tomes','sq','flirt','fought','brank','bonds','f'])o[k]=Object.assign(d[k]&&typeof d[k]==='object'?{...d[k]}:{},s[k]||{});if(!Array.isArray(o.tree))o.tree=[];
  if(!o.gear||!o.gear.inv)o.gear=d.gear;o.gear.look=Object.assign({...LOOKS[o.char]},o.gear.look||{});o.gear.eq=o.gear.eq||{};o.gear.orbs=o.gear.orbs||[];o.gear.orbEq=o.gear.orbEq||[];o.gear.sets=o.gear.sets||{};
  const f=o.f||{};for(const[fl,itm]of[['ribbon','x_ribbon'],['starsteel','x_starsteel'],['renStone','x_renstone'],['pendant','x_pendant'],['feather','x_feather']])if(f[fl]&&!o.gear.inv.includes(itm))o.gear.inv.push(itm);
@@ -56,7 +56,7 @@ const Cloud={ready:false,col:null,pend:{},busy:{},tm:{},
  remove(doc){if(!this.ready)return;delete this.pend[doc];this.col.doc(doc).delete().catch(()=>{})}};
 
 /* ================= HELPERS USED BY THE STORY ================= */
-const R=()=>st&&st.renName||ACC&&ACC.renName||'Ren';
+const R=()=>st&&st.renName||ACC&&ACC.renName||'Ten';
 const by=o=>o[st.char]!==undefined?o[st.char]:o._;
 const primary=()=>Object.entries(st.aff).filter(([k])=>k!=='void').sort((a,b)=>b[1]-a[1])[0][0];
 const rankOf=lv=>{let r='F';for(const[l,n]of RANKS)if(lv>=l)r=n;return r};

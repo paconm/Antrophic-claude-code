@@ -54,7 +54,7 @@ The code is dense on purpose (it had to fit one HTML file). When you migrate it,
 
 ## Story and content rules
 - Read `docs/LORE.md` before writing story content. Keep names, nations and elements consistent.
-- Every playable and romanceable character is an adult. Mira (Ren's sister) and Nico (Kaida's brother) are children: no romance, no combat harm on screen.
+- Every playable and romanceable character is an adult. Nima (the courier in Book 2), Mira and Nico are children: no romance, no combat harm on screen.
 - Romance stays non-sexual: flirting, a confession, at most a kiss.
 - The long arc: heroes transcend, then ascend to become gods of their element. Void and Divine are sealed special elements for the endgame.
 

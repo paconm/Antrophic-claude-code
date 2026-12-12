@@ -1,18 +1,20 @@
 # Story shorts, batch 01
 
-Three "In this world..." stories set in Aethra. Status: **waiting for the owner's choice**. Nothing has been generated or posted.
+Three "In this world..." stories. Status: **the owner chose Story B (Pip) as the first video**; its production pack is `video-01-pip-production.md`. Nothing has been generated or posted.
+
+Stories A and C were written against the older web-build lore (a hero with no element, Arcanum Academy, Husks). They are **on hold** and need a rewrite against `docs/LORE.md` before use.
 
 Format for all three: vertical 9:16, about 40 s, 10 shots of 3-5 s, English voice-over, one caption word on screen at a time, blocky toy-style characters in the game's colours. Every shot is image-to-video from the same character still, with one simple camera move.
 
 ---
 
-## Story A: "The Boy With No Element" (Ren)
+## Story A: "The Boy With No Element" (on hold, outdated lore)
 
-**Rule:** In this world, everyone is born with an element. Ren got none.
+**Rule:** In this world, everyone is born with an element. Ten got none.
 **Twist:** The crystal does not stay dark because he has nothing. It turns black because he has the one element that died 300 years ago.
 
 Hook options:
-1. "In this world, everyone is born with an element. Ren got none."
+1. "In this world, everyone is born with an element. Ten got none."
 2. "In this world, a crystal decides your whole life. His turned black."
 3. "In this world, gravity has been dead for 300 years. Then a farm boy sneezed."
 
@@ -20,23 +22,23 @@ Hook options:
 
 | # | What we see | Narration | Caption |
 | --- | --- | --- | --- |
-| 1 | Bright village square, kids juggling fire and water. Ren in the middle holding a bucket. Slow push in. | In this world, everyone is born with an element. | ELEMENT |
-| 2 | Close on Ren trying to light a candle by staring at it. Nothing. | Ren got none. | NONE |
-| 3 | Ren carrying buckets while a neighbour waters crops with a wave of her hand. | Fire, no. Water, no. He carries buckets. | BUCKETS |
-| 4 | Floating academy above a lake, sunny. Long queue of students, Ren last in line. Tilt up. | Today the Crystal of Seven tests everyone. | TEST |
+| 1 | Bright village square, kids juggling fire and water. Ten in the middle holding a bucket. Slow push in. | In this world, everyone is born with an element. | ELEMENT |
+| 2 | Close on Ten trying to light a candle by staring at it. Nothing. | Ten got none. | NONE |
+| 3 | Ten carrying buckets while a neighbour waters crops with a wave of her hand. | Fire, no. Water, no. He carries buckets. | BUCKETS |
+| 4 | Floating academy above a lake, sunny. Long queue of students, Ten last in line. Tilt up. | Today the Crystal of Seven tests everyone. | TEST |
 | 5 | Students touch the crystal: red glow, blue glow, gold glow. Cheering. | Red. Blue. Gold. Applause. | APPLAUSE |
-| 6 | Ren touches it. The crystal turns pitch black. Hall goes dim. Sound hit. | Then Ren touches it. | BLACK |
+| 6 | Ten touches it. The crystal turns pitch black. Hall goes dim. Sound hit. | Then Ten touches it. | BLACK |
 | 7 | Wide: silent hall, everyone staring. One teacher slowly lowers a clipboard. | Nobody claps. | AWKWARD |
 | 8 | Window behind them: black moon rising, a grey hollow Husk climbing in. Students back away. | Outside, the black moon rises. Something hungry climbs in. | HUSK |
-| 9 | Ren panics and raises one hand. The Husk slams flat to the floor, purple ripple. | Ren panics. The monster hits the floor. Hard. | GRAVITY |
-| 10 | Ren looks at his glowing hand, then at the camera. Crowd still frozen. Cut to title. | Gravity died three hundred years ago. Somebody should tell Ren. The Seven Crowns. | THE SEVEN CROWNS |
+| 9 | Ten panics and raises one hand. The Husk slams flat to the floor, purple ripple. | Ten panics. The monster hits the floor. Hard. | GRAVITY |
+| 10 | Ten looks at his glowing hand, then at the camera. Crowd still frozen. Cut to title. | Gravity died three hundred years ago. Somebody should tell Ten. The Seven Crowns. | THE SEVEN CROWNS |
 
 ---
 
 ## Story B: "Monsters Eat Light" (Pip Glimmerwing)
 
 **Rule:** In this world, monsters eat light. Pip glows.
-**Twist:** She stops hiding and shines as bright as she can. The Husk eats until it cannot.
+**Twist:** She stops hiding and shines as bright as she can. The monster eats until it cannot.
 
 Hook options:
 1. "In this world, monsters eat light. Pip glows. This is a problem."
@@ -47,20 +49,20 @@ Hook options:
 
 | # | What we see | Narration | Caption |
 | --- | --- | --- | --- |
-| 1 | Dark forest, grey hollow Husk swallowing the glow of a lantern. Slow push in. | In this world, monsters eat light. | LIGHT |
+| 1 | Dark forest, a shadow monster with glowing red eyes swallowing the glow of a lantern. Slow push in. | In this world, monsters eat light. | LIGHT |
 | 2 | Tiny fairy Pip floats into frame, glowing like a bulb. She freezes. | Pip glows. | PROBLEM |
-| 3 | Bright hall of the Oracle, Pip lighting a book for a reader, bored face. | She is one hundred and twenty. She is a reading lamp. | LAMP |
-| 4 | Night. Black moon. Three Husks turn their heads toward her glow at once. | Tonight the black moon is up. And they are hungry. | HUNGRY |
+| 3 | Bright, cosy library, Pip lighting a book for a reader, bored face. | She is one hundred and twenty. She is a reading lamp. | LAMP |
+| 4 | Night, no moon. Three shadow monsters turn their heads toward her glow at once. | Tonight there is no moon. And they are hungry. | HUNGRY |
 | 5 | Pip hides under a bucket. Light leaks out of every gap. | She hides under a bucket. | BUCKET |
 | 6 | Pip inside a jar with the lid on. The jar is now a lantern. | She hides in a jar. | WORSE |
-| 7 | Pip behind a very thin tree, glowing on both sides. Husks closing in, frame darkens. | She hides behind a tree. It is not a wide tree. | NOPE |
+| 7 | Pip behind a very thin tree, glowing on both sides. Monsters closing in, frame darkens. | She hides behind a tree. It is not a wide tree. | NOPE |
 | 8 | Pip sighs, floats out, cracks her knuckles. Close on her face. | So Pip stops hiding. | FINE |
-| 9 | She blazes white-gold. A Husk gulps the light, swells up round, and pops into sparks. Sound hit. | You want light? Have all of it. | ALL OF IT |
+| 9 | She blazes white-gold. A monster gulps the light, swells up round, and pops into sparks. Sound hit. | You want light? Have all of it. | ALL OF IT |
 | 10 | Morning. Pip dusts off her hands, floating past the first shot's lantern, now glowing again. Cut to title. | In this world, monsters eat light. One of them is full. The Seven Crowns. | THE SEVEN CROWNS |
 
 ---
 
-## Story C: "Nobody Catches Kaida" (Kaida Voss)
+## Story C: "Nobody Catches Kaida" (on hold, outdated lore)
 
 **Rule:** In this world, nobody has ever caught Kaida Voss.
 **Twist:** After outrunning everything in Sparkhaven, the one thing that catches her is a letter: an invitation to Arcanum Academy.

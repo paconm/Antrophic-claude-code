@@ -372,15 +372,15 @@ function showTitle(){$('app').hidden=true;$('menu').hidden=true;$('title').hidde
  $('tgem').textContent=`💎 ${ACC.crowns.toLocaleString('en')}`;
  $('chars').innerHTML=Object.entries(CHARS).map(([id,C])=>{const L=lives.filter(l=>l.char===id);
   return`<div class="cc" data-c="${id}"><div class="thw"><canvas class="th" data-bg="${C.bg}"></canvas><canvas class="cav" data-av="${id}" width="240" height="360" aria-hidden="true"></canvas></div><div class="ci">
-  <h3>${id==='ren'?esc(ACC.renName||'Ren'):C.n}</h3><div class="mut">${C.race} · ${C.nation}</div>
+  <h3>${id==='ren'?esc(ACC.renName||'Ten'):C.n}</h3><div class="mut">${C.race} · ${C.nation}</div>
   <div class="pills">${Object.entries(C.aff).map(([k,v])=>`<span class="pill" style="--ec:${ELEM[k].c}">${ELEM[k].n} ${v}%</span>`).join('')}${id==='ren'?'<span class="pill" style="--ec:#8a8a9a">??? hidden</span>':''}</div>
   <p>${C.hook}</p>
   ${L.length?`<div class="lives">${L.map(l=>`<div class="life" data-l="${l.id}"><div class="li"><b>Life ${ROMAN[(l.life||1)-1]||l.life}${id==='ren'?' · '+esc(l.renName):''}${l.romance?' ♥':''}</b><small>Lv ${l.lv} · Rank ${rankOf(l.lv)} · ${esc(chapterOf(l))} · ${ago(l.updated)}</small></div><button class="mini learn" data-cont="${l.id}">${l.sc==='arc_end'?'View':'Play'}</button><button class="mini del" data-del="${l.id}" aria-label="Delete this life">✕</button></div>`).join('')}</div>`:''}
-  ${id==='ren'?`<label class="nm">Name for a new life<input id="renName" maxlength="16" value="${esc(ACC.renName||'Ren')}" autocomplete="off"></label>`:''}
+  ${id==='ren'?`<label class="nm">Name for a new life<input id="renName" maxlength="16" value="${esc(ACC.renName||'Ten')}" autocomplete="off"></label>`:''}
   <button class="btn${L.length?' ghost':''}" data-new="${id}">${L.length?'+ Start a new life':'Begin'}</button></div></div>`}).join('');
  requestAnimationFrame(()=>{document.querySelectorAll('.th').forEach(c=>thumb(c,c.dataset.bg));document.querySelectorAll('.cav').forEach(cv=>{const id=cv.dataset.av,last=lives.filter(l=>l.char===id).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];const c=cv.getContext('2d');c.clearRect(0,0,240,360);const g=last&&last.gear;drawAvatar(c,(g&&g.look)||LOOKS[id],(g&&g.eq)||{weapon:STARTGEAR[id]},{w:240})})});
- document.querySelectorAll('[data-new]').forEach(x=>x.onclick=()=>{const id=x.dataset.new;let name=ACC.renName||'Ren';
-  if(id==='ren'){name=($('renName').value.trim()||'Ren').replace(/[<>&"']/g,'');ACC.renName=name;saveAcc()}
+ document.querySelectorAll('[data-new]').forEach(x=>x.onclick=()=>{const id=x.dataset.new;let name=ACC.renName||'Ten';
+  if(id==='ren'){name=($('renName').value.trim()||'Ten').replace(/[<>&"']/g,'');ACC.renName=name;saveAcc()}
   const s=newState(id,name);s.life=1+Math.max(0,...allLives().filter(l=>l.char===id).map(l=>l.life||1));setState(s);
   MSG=['A new life begins. Tap Menu to open your Tree of Life, Bonds and the Store.'];startGame()});
  document.querySelectorAll('[data-cont]').forEach(x=>x.onclick=()=>{const s=loadLife(x.dataset.cont);if(!s)return;setState(s);MSG=[];startGame()});

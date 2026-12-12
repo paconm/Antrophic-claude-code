@@ -1,6 +1,6 @@
 /* ================= CHARACTERS ================= */
 const CHARS={
- ren:{n:'Ren',race:'Human',nation:'Emberfall, Pyrrhos',bg:'village',start:'ren_1',
+ ren:{n:'Ten',race:'Human',nation:'Emberfall, Pyrrhos',bg:'village',start:'ren_1',
   aff:{gravity:97,lightning:41,wind:38},stats:{str:4,agi:4,mana:6,ctrl:5,spi:4},skills:['g_c1','g_o1'],
   hook:"A farmer's son on the Pyrrhos border. When he touches the Crystal of Seven, it turns black. The first gravity user in 300 years, and everyone wants him.",
   traits:[['t_abyss','Heart of the Abyss','+3 Mana, +2 MP every turn. Your power runs deeper than it should.',{mana:3,regen:2}],

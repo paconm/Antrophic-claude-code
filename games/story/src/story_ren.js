@@ -1,5 +1,5 @@
 /* ================= REN · EMBERFALL ================= */
-const CH_REN='Prologue · Ren · The Stone That Fell Upward';
+const CH_REN='Prologue · Ten · The Stone That Fell Upward';
 Object.assign(SCN,{
  ren_1:{bg:'village',ch:CH_REN,h:'The Morning of the Trial',txt:()=>[
   `Emberfall wakes early. Smoke rises from forty chimneys, and far to the south the volcano Cindral glows like a coal on the horizon.`,

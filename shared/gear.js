@@ -75,7 +75,7 @@ it('x_pendant','Pendant of Seven Rings','accessory','epic',{art:'amulet',c:['#14
 it('x_feather','Feather of Sylphae','accessory','epic',{art:'feather',c:['#ffffff','#8fe3b0'],s:{dodge:6,el:{wind:.1}},d:'Kept by the Archon for three hundred years.'});
 it('x_ribbon','Aelira\'s Ribbon','accessory','epic',{art:'ribbon',c:['#e8edf2','#ffd36b'],s:{spi:2,heal:.05},d:'She wore it in every painting.'});
 it('x_starsteel','Starsteel Band','accessory','epic',{art:'band',c:['#e8f7ff','#86d6ff'],s:{str:2,hp:25},d:'A promise in metal: whatever comes for you has to get through Torvin first.'});
-it('x_renstone','Ren\'s Floating Stone','accessory','epic',{art:'stone',c:['#2b2522','#a48bff'],s:{ctrl:2},d:'It floats as long as he lives.'});
+it('x_renstone','Ten\'s Floating Stone','accessory','epic',{art:'stone',c:['#2b2522','#a48bff'],s:{ctrl:2},d:'It floats as long as he lives.'});
 it('x_badge','Directorate Badge','accessory','rare',{art:'badge',c:['#c9a24a','#86d6ff'],s:{agi:2},d:'Vex Corven\'s. He wants it back. He is not getting it back.'});
 it('x_scale','Ember\'s First Scale','accessory','epic',{art:'scale',c:['#c0392b','#ffd36b'],s:{hp:20,el:{fire:.08}},d:'Shed by a baby dragon who decided she likes you.'});
 it('x_arrowhead','Aelira\'s Arrowhead','accessory','epic',{art:'feather',c:['#f4ecd0','#e8edf2'],s:{agi:1,crit:4},d:'Elves give these to the ones who guard their back.'});

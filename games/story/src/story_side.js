@@ -228,7 +228,7 @@ Object.assign(SCN,{
    f:[`@Kaida: Partners, then. You and me. Anyone comes for you, they deal with me first.`,`She bumps her fist against yours, and a small spark jumps between your knuckles.`]})],
   c:[{t:()=>F.sqt==='l'?'"Keep me."':'"Partners."',fx:()=>{title(F.sqt==='l'?'Stormbound':'Kaida\'s Partner');sqDone('kaida',3)},to:back}]},
 
- /* ---------- REN (when you are not Ren) ---------- */
+ /* ---------- REN (when you are not Ten) ---------- */
  sq_ren_1:{bg:'frozen',ch:()=>`Side Story · ${R()}`,h:'Floating Lessons',txt:()=>[
   `Dawn. Mist on the Lake of Seven. Out on the frozen shore, ${R()} is alone, one hand held out over the water. A dozen stones float in front of him, turning slowly.`,
   `Then all of them drop at once.`,

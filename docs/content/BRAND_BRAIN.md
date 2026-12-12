@@ -2,19 +2,19 @@
 
 Het gedeelde geheugen van het content-team. Elke rol (research, scripting, editing, publishing, inbox) leest dit bestand vóór het werk en schrijft onderaan terug wat er geleerd is.
 
-Laatst bijgewerkt: 2026-12-12. Velden met **[OWNER]** moet de eigenaar nog invullen.
+Laatst bijgewerkt: 2026-12-12. Velden met **[OWNER]** moet de eigenaar nog invullen (op dit moment geen).
 
 ## 1. Positionering
 | | |
 | --- | --- |
 | Kijker | 13-24 jaar, kijkt Roblox-verhalen en anime-achtige fantasy op TikTok en Shorts, speelt op telefoon. |
 | Belofte | "Collect the seven crowns and become a god of your element." |
-| Bewijs (3 momenten) | 1) een held die transformeert (Transcendence), 2) een Husk die licht en warmte opeet, 3) de Crystal of Seven die zwart wordt bij Ren. |
-| Verschil | Eén doorlopende wereld (Aethra) met vaste helden: elke short is een stukje van hetzelfde grote verhaal, geen losse wegwerpverhalen. |
-| Vergelijking | "Like an 'In this world...' story, but every episode is the same world, and you can play it." |
+| Bewijs (3 momenten) | 1) Ten trekt alle vijf orbs naar zich toe en transcendeert, 2) vuur en zwaartekracht samen als Meteor, 3) het masker van de kampioen valt: het is zijn vader. |
+| Verschil | Eén doorlopende wereld met vaste helden: elke short is een stukje van hetzelfde grote verhaal, geen losse wegwerpverhalen. |
+| Vergelijking | "Like an 'In this world...' story, but every episode is the same world and the same heroes, and you can play it." |
 
 ## 2. Niche (gekozen op basis van "veel bereik, maar kwalitatief bereik")
-**Roblox-stijl "In this world..."-story shorts die zich allemaal in Aethra afspelen.**
+**Roblox-stijl "In this world..."-story shorts die zich allemaal in de wereld van The Seven Crowns afspelen.**
 
 - Het format (blokkerige figuren, vreemde regel als hook, twist) geeft het bereik van de Roblox-story-niche.
 - De vaste wereld en helden geven de kwaliteit: wie blijft kijken, is geïnteresseerd in de game, niet in willekeurige verhalen.
@@ -24,7 +24,7 @@ Laatst bijgewerkt: 2026-12-12. Velden met **[OWNER]** moet de eigenaar nog invul
 - Taal: **Engels** (voice-over, captions, beschrijvingen).
 - Toon: **luchtig met humor**. Droge verteller die de wereld serieus neemt terwijl de situatie absurd is. De grap zit in de twist of in één droge zin, niet in elke regel.
 - Zinnen: kort, 6-10 woorden, tegenwoordige tijd. Eén idee per zin.
-- De dreiging (Husks, zwarte maan) blijft echt; de helden reageren er nuchter of onhandig op.
+- De dreiging (goden, Death Knights, monsters) blijft echt; de helden reageren er nuchter of onhandig op.
 - Slot: altijd de gamenaam, "The Seven Crowns.", zonder harde verkooppraat.
 
 Voorbeeldzinnen in de juiste stem:
@@ -36,14 +36,20 @@ Niet doen:
 - Begroetingen, logo's of "episode 14" als opening.
 - Woorden: "epic", "insane", "you won't believe", "link in bio" in elke video, "free Robux", elke belofte van beloning of geld.
 - Nep-schaarste, druk om te kopen, of een thumbnail die de video niet waarmaakt.
-- Grappen ten koste van kinderen in het verhaal. Mira en Nico zijn kinderen: nooit romance, nooit geweld tegen hen in beeld.
+- Grappen ten koste van kinderen in het verhaal. Nima (12), Mira en Nico zijn kinderen: nooit romance, nooit geweld tegen hen in beeld.
 - Romance blijft niet-seksueel (flirt, bekentenis, hooguit een kus).
 
 ## 4. Vaste wereldfeiten (zie `docs/LORE.md`, altijd eerst lezen)
-- Zeven naties, zeven elementen: Pyrrhos (Fire), Thalassa (Water), Kharak (Earth), Sylvaris (Wind), Voltara (Lightning), Lumeria (Light), Gravemont (Gravity, verloren).
-- Helden (allemaal volwassen): Ren, Lyra Windsong, Torvin Deepforge, Kaida Voss, Nerissa Deepcurrent, Pip Glimmerwing.
-- Vijanden: Husks (grijs, hol, eten licht, wind en warmte), de Hollow Knight, de Hollow King.
-- Arcanum Academy zweeft boven de Lake of Seven. De zwarte maan komt weer op.
+Bron: boek 1 en boek 2 van de eigenaar. Die documenten winnen bij twijfel.
+- Zes goden dragen zes kronen: vuur, zwaartekracht, aarde, wind, water, ijs. De zevende kroon is leeg; divine en void horen er allebei bij.
+- Vijf orbs per element. Wie ze alle vijf heeft, transcendeert en neemt de kroon over.
+- Hoofdpersoon: **Ten** (19), met **twee krachten: vuur en zwaartekracht**. Later ook een eerste divine-aanval, Clear Light.
+- Vrienden: Kyra (nicht, boog, vuur), Gronsius (hamer en schild, aarde), Lyra (twee dolken, wind), Shadow (gemaskerd, zwaartekracht), Ignis (leermeester, thee en raadsels).
+- Ouders: Kael (vuur en zwaartekracht) en Elyra (vuur en divine).
+- Vijanden: Azhkar (God van Vuur, boek 1), Velkaroth (god van zwaartekracht, boek 2), Death Knights, de Gemaskerde.
+- Latere helden: Kaida (bliksem), Rowan (natuur), Pip (licht), Nelissia, Eira. Details nog niet vast: eerst navragen.
+- Niet gebruiken in nieuwe verhalen: Husks, Hollow King, Arcanum Academy, de zeven naties, Aethra. Dat is de oude webversie.
+- Spoilers: de onthullingen (de Gemaskerde is Kael, Shadow is de zoon van Velkaroth) niet weggeven in shorts zonder akkoord van de eigenaar.
 
 ## 5. Format-sjabloon story short
 - Verticaal 9:16, 30-50 s, 8-12 shots van 3-5 s.
@@ -56,12 +62,16 @@ Niet doen:
 - Per held één vaste character still; die wordt in elk shot hergebruikt (image-to-video).
 
 ## 6. Kanalen
-| Kanaal | Rol | Status |
-| --- | --- | --- |
-| TikTok bestaand (166k) | Beste shorts opnieuw, met andere hook en caption; plus bestaande content | actief |
-| TikTok nieuw | Alleen story shorts | **[OWNER]** naam/handle kiezen |
-| YouTube Shorts nieuw | Alleen story shorts | **[OWNER]** naam/handle kiezen |
-| Instagram Reels nieuw | Alleen story shorts | **[OWNER]** naam/handle kiezen |
+Kanaalnaam op alle nieuwe kanalen: **The Seven Crowns** (het officiële gamekanaal). Handle voluit en aan elkaar, overal gelijk.
+
+| Kanaal | Rol | Handle (eerste keus, daarna reserve) | Status |
+| --- | --- | --- | --- |
+| TikTok bestaand (166k) | Beste shorts opnieuw, met andere hook en caption | bestaand | actief |
+| TikTok nieuw | Story shorts | @thesevencrowns, @thesevencrownsgame, @sevencrownsgame | eigenaar maakt aan |
+| YouTube Shorts nieuw | Story shorts | @thesevencrowns, @thesevencrownsgame, @sevencrownsgame | eigenaar maakt aan |
+| Instagram Reels nieuw | Story shorts | @thesevencrowns, @thesevencrownsgame, @sevencrownsgame | eigenaar maakt aan |
+
+Beschikbaarheid is niet gecontroleerd; dat blijkt bij het aanmaken. Kies de eerste handle die op alle drie vrij is en noteer hem hier.
 
 - Per platform een eigen hookregel, caption en cover; nooit exact hetzelfde bestand overal.
 - Startvolume: 1 short per dag per kanaal, pas omhoog als de eigenaar alles nog kan bekijken.
@@ -91,15 +101,14 @@ Niet doen:
 4. Publishing en inbox: als laatste, vereist platformkoppelingen en akkoord van de eigenaar.
 
 ## 10. Wat werkte en wat niet
-**[OWNER]** Vul in (links of korte beschrijving):
-- 3 video's die goed liepen op het bestaande account: ...
-- 3 video's die flopten: ...
+Er is nog niets gepost in deze niche, op geen enkel kanaal. Er zijn dus geen cijfers om op te bouwen; de eerste 10 shorts zijn de test.
 
-Meetpunten per video na 48 uur: views, gemiddelde kijktijd, uitkijkpercentage, shares, saves, nieuwe volgers. Na elke 10 video's: de 2 beste en 2 slechtste benoemen en per video één regel hieronder noteren. Faalt een short, dan eerst de hook vervangen.
+Meetpunten per video na 48 uur: views, gemiddelde kijktijd, uitkijkpercentage, shares, saves, nieuwe volgers. Na elke 10 video's: de 2 beste en 2 slechtste benoemen en per video één regel in het logboek noteren. Faalt een short, dan eerst de hook vervangen.
 
 ## 11. Logboek (team schrijft hier terug)
 | Datum | Rol | Geleerd |
 | --- | --- | --- |
+| 2026-12-12 | Chief of staff | Lore gesynchroniseerd met boek 1 en 2: held heet Ten, krachten vuur en zwaartekracht. Kanaalnaam The Seven Crowns. Eerste productie: verhaal B (Pip), zie `video-01-pip-production.md`. Verhaal A en C moeten herschreven worden voor de nieuwe lore. |
 | 2026-12-12 | Chief of staff | Brand brain aangemaakt. Niche, taal (Engels), toon (humor) en kanalen (overal tegelijk) gekozen door eigenaar. Batch 01 met 3 verhalen ligt klaar ter keuze in `story-shorts-batch-01.md`. |
 
 ## 12. Later (niet nu)

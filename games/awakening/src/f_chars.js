@@ -1,6 +1,6 @@
 /* ================= characters: heroes, posing, cloth cloaks ================= */
 const HERO={
- ren:{n:'Ren',el:'gravity',nat:'gravemont',race:'Human · Emberfall',sc:1,wp:'stones',air:'glide',hp:110,melee:0,atk:{t:'proj',dmg:17,sp:30,r:.42,cd:.42,n:'Gravity Bolt'},skill:{t:'well',n:'Event Horizon',cd:7},cloak:[.07,.05,.13],clen:.9},
+ ren:{n:'Ten',el:'gravity',nat:'gravemont',race:'Human · Emberfall',sc:1,wp:'stones',air:'glide',hp:110,melee:0,atk:{t:'proj',dmg:17,sp:30,r:.42,cd:.42,n:'Gravity Bolt'},skill:{t:'well',n:'Event Horizon',cd:7},cloak:[.07,.05,.13],clen:.9},
  lyra:{n:'Lyra',el:'wind',nat:'sylvaris',race:'Elf · Silverwood',sc:1,wp:'bow',air:'double',hp:95,melee:0,atk:{t:'proj',dmg:23,sp:62,r:.25,cd:.5,pierce:1,n:'Gale Arrow'},skill:{t:'dash',n:'Gale Step',cd:5},cloak:[.05,.14,.1],clen:1.05},
  torvin:{n:'Torvin',el:'earth',nat:'kharak',race:'Dwarf · Deepforge',sc:.8,msc:1,wp:'hammer',air:'none',hp:150,melee:1,atk:{t:'melee',dmg:32,r:3.2,cd:.55,n:'Forge Hammer'},skill:{t:'slam',n:'Worldbreaker',cd:7},cloak:[.16,.07,.03],clen:.7},
  kaida:{n:'Kaida',el:'lightning',nat:'voltara',race:'Human · Sparkhaven',sc:.97,wp:'daggers',air:'double',hp:95,melee:0,atk:{t:'bolt',dmg:15,r:17,cd:.32,n:'Arc Dagger'},skill:{t:'chain',n:'Chain Storm',cd:6},cloak:[.03,.05,.12],clen:.6},
