@@ -40,6 +40,7 @@ Config.Round = {
 
 -- Owner decision: a rising hazard stops rounds that never end.
 Config.Hazard = {
+	StartAfterNoHumans = 0, -- once only bots are alive the goo rises at once
 	StartAfter = 75, -- seconds of play before it starts to rise (proposed)
 	Speed = 1, -- studs per second (proposed)
 	SpeedNoHumansLeft = 4, -- when only bots are still alive (proposed)
@@ -77,6 +78,7 @@ Config.Ghost = {
 	PushSpeed = 12, -- a quarter of the planned Common knockback (48)
 	PushRange = 8,
 	PushCooldown = 20,
+	MissCooldown = 1, -- a push or shake that hits nothing only costs this
 	ShakeReach = 8, -- the tile one step in front of the ghost
 	ShakeWarning = 1.5,
 	ShakeCooldown = 25,

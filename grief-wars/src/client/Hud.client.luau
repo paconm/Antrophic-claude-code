@@ -32,8 +32,9 @@ local function label(anchor: Vector2, position: UDim2, size: UDim2, textSize: nu
 end
 
 local phaseLabel = label(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(250, 26), 18)
-local livesLabel = label(Vector2.new(1, 0), UDim2.new(1, -8, 0, 4), UDim2.fromOffset(110, 26), 18)
-local aliveLabel = label(Vector2.new(1, 0), UDim2.new(1, -8, 0, 34), UDim2.fromOffset(110, 26), 18)
+-- Top-left: the top-right corner is taken by Roblox's player list on desktop.
+local livesLabel = label(Vector2.new(0, 0), UDim2.new(0, 8, 0, 4), UDim2.fromOffset(110, 26), 18)
+local aliveLabel = label(Vector2.new(0, 0), UDim2.new(0, 8, 0, 34), UDim2.fromOffset(110, 26), 18)
 
 local function ghostButton(text: string, offsetX: number): TextButton
 	local button = Instance.new("TextButton")
@@ -116,8 +117,22 @@ Remotes.get("Knock").OnClientEvent:Connect(function(velocity)
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if root and root:IsA("BasePart") then
+		-- Leave the ground first, or ground friction eats the push.
+		if humanoid then
+			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+		end
 		root.AssemblyLinearVelocity += velocity
+	end
+end)
+
+-- After the server moves us (respawn, round start), stop any falling speed.
+Remotes.get("Settle").OnClientEvent:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.AssemblyLinearVelocity = Vector3.zero
 	end
 end)
 

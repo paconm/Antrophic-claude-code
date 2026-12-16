@@ -35,35 +35,55 @@ export type Arena = typeof(setmetatable(
 
 local function makeTilePart(top: Vector3, permanent: boolean): BasePart
 	local tileConfig = Config.Tile
-	-- Greybox: a cylinder that fits inside the hexagon. The real hex mesh comes with the art pass.
+	-- Greybox: a true hexagon made of three slabs turned 60 degrees apart, so gaps measure
+	-- the same as the final tiles will. One hex mesh replaces this in the art pass.
 	local thickness = if permanent then tileConfig.Thickness * 2 else tileConfig.Thickness
-	local part = Instance.new("Part")
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(thickness, tileConfig.Width, tileConfig.Width)
-	part.CFrame = CFrame.new(top - Vector3.new(0, thickness / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	part.Anchored = true
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.CastShadow = false
-	if permanent then
-		-- Recognisable without colour: thicker and a different surface pattern.
-		part.Color = Config.Colors.Permanent
-		part.Material = Enum.Material.DiamondPlate
-		part.Name = "PermanentTile"
-	else
-		part.Color = Config.Colors.Tile
-		part.Material = Enum.Material.SmoothPlastic
-		part.Name = "Tile"
+	local side = tileConfig.Width / math.sqrt(3)
+	local centre = CFrame.new(top - Vector3.new(0, thickness / 2, 0))
+	local main: BasePart? = nil
+	for turn = 0, 2 do
+		local part = Instance.new("Part")
+		part.Size = Vector3.new(tileConfig.Width, thickness, side)
+		part.CFrame = centre * CFrame.Angles(0, math.rad(60 * turn), 0)
+		part.Anchored = true
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.CastShadow = false
+		if permanent then
+			-- Recognisable without colour: thicker and a different surface pattern.
+			part.Color = Config.Colors.Permanent
+			part.Material = Enum.Material.DiamondPlate
+			part.Name = "PermanentTile"
+		else
+			part.Color = Config.Colors.Tile
+			part.Material = Enum.Material.SmoothPlastic
+			part.Name = "Tile"
+		end
+		if main then
+			part.Parent = main -- destroyed together with the main slab
+		else
+			main = part
+		end
 	end
-	return part
+	return main :: BasePart
 end
 
-local function pickPermanent(rings: number, share: number, rng: Random): { [number]: boolean }
+local function paint(tile: Tile, color: Color3)
+	tile.part.Color = color
+	for _, child in tile.part:GetChildren() do
+		if child:IsA("BasePart") then
+			child.Color = color
+		end
+	end
+end
+
+-- Islands of 3 tiles. `avoid` holds the layer above, so islands never sit under each other.
+local function pickPermanent(rings: number, share: number, rng: Random, avoid: { [number]: boolean }): { [number]: boolean }
 	local chosen: { [number]: boolean } = {}
 	local target = math.floor(Hex.count(rings) * share)
 	local have = 0
 	local attempts = 0
-	while have < target and attempts < 500 do
+	while have + 3 <= target + 1 and attempts < 500 do
 		attempts += 1
 		local q = rng:NextInteger(-rings, rings)
 		local r = rng:NextInteger(-rings, rings)
@@ -71,10 +91,23 @@ local function pickPermanent(rings: number, share: number, rng: Random): { [numb
 			-- An island: this tile and two neighbours that touch each other.
 			local d = rng:NextInteger(1, 6)
 			local a, b = Hex.DIRS[d], Hex.DIRS[d % 6 + 1]
-			for _, cell in { { q, r }, { q + a[1], r + a[2] }, { q + b[1], r + b[2] } } do
+			local cells = { { q, r }, { q + a[1], r + a[2] }, { q + b[1], r + b[2] } }
+			local free = true
+			for _, cell in cells do
+				-- Keep clear of the layer above and of other islands (no clumps).
 				local key = Hex.key(cell[1], cell[2])
-				if not chosen[key] then
-					chosen[key] = true
+				if avoid[key] or chosen[key] then
+					free = false
+				end
+				for _, dir in Hex.DIRS do
+					if chosen[Hex.key(cell[1] + dir[1], cell[2] + dir[2])] then
+						free = false
+					end
+				end
+			end
+			if free then
+				for _, cell in cells do
+					chosen[Hex.key(cell[1], cell[2])] = true
 					have += 1
 				end
 			end
@@ -96,10 +129,12 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 	self.folder = folder
 
 	local width = Config.Tile.Width
+	local above: { [number]: boolean } = {}
 	for layer = 1, layers do
 		local rng = Random.new(seed + layer * 7919)
 		local share = if layer == layers then Config.Tile.PermanentShareBottom else Config.Tile.PermanentShare
-		local permanent = pickPermanent(rings, share, rng)
+		local permanent = pickPermanent(rings, share, rng, above)
+		above = permanent
 		local layerTiles: { [number]: Tile } = {}
 		local y = self:layerTopY(layer)
 		for q = -rings, rings do
@@ -166,9 +201,9 @@ function Arena.tileAt(self: Arena, layer: number, q: number, r: number): Tile?
 end
 
 -- The tile under a point at foot height, if the point is standing on one.
-function Arena.locate(self: Arena, feet: Vector3): Tile?
+function Arena.locate(self: Arena, feet: Vector3, tolerance: number?): Tile?
 	for layer = 1, self.layers do
-		if math.abs(feet.Y - self:layerTopY(layer)) <= 2 then
+		if math.abs(feet.Y - self:layerTopY(layer)) <= (tolerance or 2) then
 			local q, r = Hex.fromWorld(feet.X - self.origin.X, feet.Z - self.origin.Z, Config.Tile.Width)
 			return self:tileAt(layer, q, r)
 		end
@@ -201,18 +236,18 @@ function Arena.startBreak(self: Arena, tile: Tile, mode: "step" | "item" | "shak
 	local total: number
 	if mode == "step" then
 		total = tileConfig.StepCrackTime + tileConfig.StepWobbleTime
-		tile.part.Color = Config.Colors.TileCrack
+		paint(tile, Config.Colors.TileCrack)
 		task.delay(tileConfig.StepCrackTime, function()
 			if tile.state == "breaking" and not self.destroyed then
-				tile.part.Color = Config.Colors.TileWobble
+				paint(tile, Config.Colors.TileWobble)
 			end
 		end)
 	elseif mode == "shake" then
 		total = Config.Ghost.ShakeWarning
-		tile.part.Color = Config.Colors.TileWobble
+		paint(tile, Config.Colors.TileWobble)
 	else
 		total = tileConfig.ItemBreakTime
-		tile.part.Color = Config.Colors.TileWobble
+		paint(tile, Config.Colors.TileWobble)
 	end
 	task.delay(total, function()
 		if self.destroyed then

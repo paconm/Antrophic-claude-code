@@ -9,4 +9,4 @@ This folder is a separate project from The Seven Crowns. It shares no style, sto
 - `docs/phases/`: one design file per phase. No phase is built without its file.
 - `docs/NOTES.md`: three lines after every task (went wrong, worked, rule for next time).
 
-Status: Phase 0 (design files and core numbers) is written and reviewed, and waits for the owner's answers to the questions at the bottom of `docs/CORE_NUMBERS.md`. No game code exists yet.
+Status: Phase 0 is done. Phase 1 code (greybox arena, round loop, bots, ghosts) is written and reviewed but has not run in Roblox Studio yet; see `docs/PLAYTEST-phase-01.md`.

@@ -11,3 +11,8 @@ Three lines per task: what went wrong, what worked, the rule for next time.
 - Went wrong: I treated a single missing hex tile as an 8-stud gap; a hole can be walked around, and only whole-row trenches block a player. Several of my own design choices were also written as facts.
 - Worked: a separate reviewer reading the brief line by line found the missing requirements (joining mid-round, shards, coin spins, bots using items).
 - Rule: check geometry claims by walking the shape, not by one measurement; and mark every choice the brief does not make as "proposed" or as a question.
+
+## Phase 1: first code and review
+- Went wrong: the first draft trusted server-side reads of things a phone controls (falling position right after a teleport, floor state), which would have cost two lives per fall; bots jumped from the tile centre into the hole.
+- Worked: compile-checking every file with the Luau command-line tool, a small test for the hex maths, and a bug tester who had to name a concrete failure for each finding.
+- Rule: after the server moves a player's character, ignore that character's position for a second; and never call a phase "done" from code review alone when it has not run in Studio.

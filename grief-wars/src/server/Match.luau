@@ -21,6 +21,9 @@ type Participant = {
 	state: "alive" | "ghost" | "out",
 	protectedUntil: number,
 	fellAt: number,
+	placedAt: number,
+	jumpFrom: Vector3?,
+	diedConnection: RBXScriptConnection?,
 	cooldowns: { [string]: number },
 	nextThink: number,
 	lingerUntil: number?,
@@ -77,15 +80,52 @@ local function setGhostLook(model: Model, ghost: boolean)
 	end
 end
 
-local function makeBotModel(name: string): Model?
+-- A plain block rig, used when Roblox cannot build an avatar rig (for example offline).
+local function makeBlockRig(): Model
+	local model = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 1)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.Parent = model
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Size = Vector3.new(2, 5, 1)
+	body.CFrame = root.CFrame * CFrame.new(0, -0.5, 0)
+	body.Color = Color3.fromRGB(200, 200, 205)
+	body.Parent = model
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = body
+	weld.Parent = root
+	local humanoid = Instance.new("Humanoid")
+	humanoid.HipHeight = 2
+	humanoid.Parent = model
+	model.PrimaryPart = root
+	return model
+end
+
+-- Built once; every bot is a copy. Building a rig per bot would stall the round start.
+local botTemplate: Model? = nil
+local function getBotTemplate(): Model
+	if botTemplate then
+		return botTemplate
+	end
 	local ok, result = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 	end)
-	if not ok or not result then
-		warn("GRIEF WARS: could not create a bot rig:", result)
-		return nil
+	if ok and result then
+		botTemplate = result
+	else
+		warn("GRIEF WARS: avatar rig unavailable, bots use block rigs:", result)
+		botTemplate = makeBlockRig()
 	end
-	local model = result :: Model
+	return botTemplate :: Model
+end
+
+local function makeBotModel(name: string): Model?
+	local model = getBotTemplate():Clone()
 	model.Name = name
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -139,7 +179,9 @@ function Match.feetOf(self: Match, p: Participant): Vector3?
 	if not root or not humanoid then
 		return nil
 	end
-	return root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	-- R6 avatars report a hip height of 0 although the root sits 3 studs above the feet.
+	local drop = if humanoid.RigType == Enum.HumanoidRigType.R6 then 3 else humanoid.HipHeight + root.Size.Y / 2
+	return root.Position - Vector3.new(0, drop, 0)
 end
 
 function Match.find(self: Match, player: Player): Participant?
@@ -180,11 +222,28 @@ function Match.place(self: Match, p: Participant, protect: boolean)
 		return
 	end
 	local tile = self.arena:randomSpawnTile(self.rng)
-	local spot = if tile then tile.top else Vector3.new(self.options.origin.X, self.options.origin.Y, self.options.origin.Z)
-	model:PivotTo(CFrame.new(spot + Vector3.new(0, 4, 0)))
-	local root = self:rootOf(p)
-	if root then
-		root.AssemblyLinearVelocity = Vector3.zero
+	local spot = (if tile then tile.top else self.options.origin) + Vector3.new(0, 4, 0)
+	p.placedAt = now()
+	p.jumpFrom = nil
+	local player = p.player
+	if player then
+		-- Make sure the tiles exist on the player's device before the character arrives,
+		-- and let that device stop the falling speed (it owns the character's physics).
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(spot, 2)
+			end)
+			if model.Parent then
+				model:PivotTo(CFrame.new(spot))
+				Remotes.get("Settle"):FireClient(player)
+			end
+		end)
+	else
+		model:PivotTo(CFrame.new(spot))
+		local root = self:rootOf(p)
+		if root then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
 	end
 	if protect then
 		p.protectedUntil = now() + Config.Round.RespawnProtection
@@ -225,12 +284,15 @@ function Match.addHuman(self: Match, player: Player)
 		state = "alive",
 		protectedUntil = 0,
 		fellAt = 0,
+		placedAt = 0,
 		cooldowns = {},
 		nextThink = 0,
 		lingerUntil = nil,
 		connections = {},
 	}
 	table.insert(self.participants, p)
+	player:SetAttribute("GW_PushReady", 0)
+	player:SetAttribute("GW_ShakeReady", 0)
 
 	local function onCharacter(character: Model)
 		-- A character that dies or resets during a round costs a life, like a fall.
@@ -244,14 +306,14 @@ function Match.addHuman(self: Match, player: Player)
 		end
 		self:applyState(p)
 		self:place(p, p.state == "alive")
-		table.insert(
-			p.connections,
-			humanoid.Died:Connect(function()
-				if p.state == "alive" and self.phase == "play" then
-					self:loseLife(p, false)
-				end
-			end)
-		)
+		if p.diedConnection then
+			p.diedConnection:Disconnect()
+		end
+		p.diedConnection = humanoid.Died:Connect(function()
+			if p.state == "alive" and self.phase == "play" then
+				self:loseLife(p, false)
+			end
+		end)
 	end
 	table.insert(p.connections, player.CharacterAdded:Connect(onCharacter))
 	if player.Character then
@@ -273,6 +335,7 @@ function Match.addBot(self: Match, name: string)
 		state = "alive",
 		protectedUntil = 0,
 		fellAt = 0,
+		placedAt = 0,
 		cooldowns = {},
 		nextThink = 0,
 		lingerUntil = nil,
@@ -296,6 +359,10 @@ function Match.removePlayer(self: Match, player: Player)
 			connection:Disconnect()
 		end
 		table.clear(p.connections)
+		if p.diedConnection then
+			p.diedConnection:Disconnect()
+			p.diedConnection = nil
+		end
 	end
 end
 
@@ -377,12 +444,18 @@ function Match.ghostAction(self: Match, player: Player, action: string)
 				end
 			end
 		end
-		p.cooldowns.Push = t + Config.Ghost.PushCooldown
+		-- A miss only costs a moment; the long cooldown is for a push that lands.
+		p.cooldowns.Push = t + (if best then Config.Ghost.PushCooldown else Config.Ghost.MissCooldown)
 		player:SetAttribute("GW_PushReady", p.cooldowns.Push)
 		if best then
-			local velocity = look * Config.Ghost.PushSpeed + Vector3.new(0, Config.Ghost.PushSpeed / 3, 0)
+			local velocity = look * Config.Ghost.PushSpeed + Vector3.new(0, Config.Ghost.PushSpeed, 0)
 			local otherRoot = self:rootOf(best)
+			local otherHumanoid = self:humanoidOf(best)
 			if best.isBot and otherRoot then
+				-- Lift the target off its feet first, or ground friction eats the push.
+				if otherHumanoid then
+					otherHumanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+				end
 				otherRoot:ApplyImpulse(velocity * otherRoot.AssemblyMass)
 			elseif best.player then
 				-- A player's own device moves their character, so it has to apply the push.
@@ -395,11 +468,9 @@ function Match.ghostAction(self: Match, player: Player, action: string)
 			return
 		end
 		local tile = self.arena:locate(feet + look * Config.Ghost.ShakeReach)
-		p.cooldowns.Shake = t + Config.Ghost.ShakeCooldown
+		local shaken = tile ~= nil and self.arena:startBreak(tile, "shake")
+		p.cooldowns.Shake = t + (if shaken then Config.Ghost.ShakeCooldown else Config.Ghost.MissCooldown)
 		player:SetAttribute("GW_ShakeReady", p.cooldowns.Shake)
-		if tile then
-			self.arena:startBreak(tile, "shake")
-		end
 	end
 end
 
@@ -435,17 +506,40 @@ function Match.thinkBot(self: Match, p: Participant, t: number)
 	local options = self.arena:solidNeighbours(tile, 1)
 	local jump = false
 	if #options == 0 then
-		options = self.arena:solidNeighbours(tile, 2)
+		-- Cornered: hop a gap. Prefer the nearer tiles two steps away (13.9 studs, not 16).
+		local far = self.arena:solidNeighbours(tile, 2)
+		for _, other in far do
+			if (other.top - tile.top).Magnitude < 15 then
+				table.insert(options, other)
+			end
+		end
+		if #options == 0 then
+			options = far
+		end
 		jump = true
 	end
 	if #options == 0 then
 		return
 	end
+	-- Pick two at random and take the one nearer to a living player, so bots drift toward people.
 	local target = options[self.rng:NextInteger(1, #options)]
-	humanoid:MoveTo(target.top)
-	if jump then
-		humanoid.Jump = true
+	local second = options[self.rng:NextInteger(1, #options)]
+	local nearest: Vector3? = nil
+	local nearestDistance = math.huge
+	for _, other in self.participants do
+		if other.state == "alive" and not other.isBot then
+			local root = self:rootOf(other)
+			if root and (root.Position - feet).Magnitude < nearestDistance then
+				nearest, nearestDistance = root.Position, (root.Position - feet).Magnitude
+			end
+		end
 	end
+	if nearest and (second.top - nearest).Magnitude < (target.top - nearest).Magnitude then
+		target = second
+	end
+	humanoid:MoveTo(target.top)
+	-- The jump itself happens in step(), once the bot has run to the edge of its tile.
+	p.jumpFrom = if jump then tile.top else nil
 end
 
 ----------------------------------------------------------------------
@@ -472,10 +566,13 @@ function Match.step(self: Match, dt: number)
 	local arena = self.arena
 	local playing = self.phase == "play"
 
-	if playing and t - self.playStarted > self.options.hazardStartAfter then
+	if playing then
 		local _, aliveHumans = self:aliveCount()
-		local speed = if aliveHumans == 0 then Config.Hazard.SpeedNoHumansLeft else Config.Hazard.Speed
-		arena:setHazardTop(arena.hazardTop + speed * dt)
+		local startAfter = if aliveHumans == 0 then Config.Hazard.StartAfterNoHumans else self.options.hazardStartAfter
+		if t - self.playStarted > startAfter then
+			local speed = if aliveHumans == 0 then Config.Hazard.SpeedNoHumansLeft else Config.Hazard.Speed
+			arena:setHazardTop(arena.hazardTop + speed * dt)
+		end
 	end
 
 	for _, p in self.participants do
@@ -487,6 +584,11 @@ function Match.step(self: Match, dt: number)
 		if not feet or not humanoid or humanoid.Health <= 0 then
 			continue
 		end
+		-- Just moved: the old falling position can still arrive for a moment. Ignore it,
+		-- or one fall would cost both lives.
+		if t - p.placedAt < 1 then
+			continue
+		end
 		if feet.Y < arena.hazardTop then
 			if p.state == "alive" and playing then
 				self:loseLife(p, true)
@@ -496,13 +598,26 @@ function Match.step(self: Match, dt: number)
 			continue
 		end
 		if p.state == "alive" and playing then
-			if humanoid.FloorMaterial ~= Enum.Material.Air then
-				local tile = arena:locate(feet)
-				if tile then
-					arena:startBreak(tile, "step")
+			-- Standing is judged by foot height, which the server can trust more than the
+			-- floor state of a character simulated on a phone.
+			local tile = arena:locate(feet, 1.2)
+			if tile and tile.state == "solid" then
+				arena:startBreak(tile, "step")
+			elseif not tile or tile.state == "gone" then
+				-- Balancing on a rim: the body's centre is over a hole, so break what the feet touch.
+				for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+					local rim = arena:locate(feet + dir * 1.2, 1.2)
+					if rim then
+						arena:startBreak(rim, "step")
+					end
 				end
 			end
 			if p.isBot then
+				local from = p.jumpFrom
+				if from and ((feet - from) * Vector3.new(1, 0, 1)).Magnitude > 3 then
+					humanoid.Jump = true
+					p.jumpFrom = nil
+				end
 				self:thinkBot(p, t)
 			end
 		end
@@ -512,11 +627,14 @@ end
 -- Runs the whole round and returns the winner's name (or nil). Yields until it is over.
 function Match.run(self: Match): string?
 	local options = self.options
+	self.phase = "countdown"
+	self.phaseEnds = now() + Config.Round.Countdown
 	for _, player in options.humans do
 		if player.Parent then
 			self:addHuman(player)
 		end
 	end
+	self:publish()
 	local names = table.clone(Config.Bots.Names)
 	for _ = 1, options.botCount do
 		local index = self.rng:NextInteger(1, #names)
@@ -526,14 +644,19 @@ function Match.run(self: Match): string?
 		end
 	end
 
-	self.phase = "countdown"
+	if #self.participants < 2 then
+		warn("GRIEF WARS: not enough participants for a round")
+		self:finish()
+		return nil
+	end
+
 	self.phaseEnds = now() + Config.Round.Countdown
-	self:publish()
 	local last = now()
 	while now() < self.phaseEnds do
 		local t = now()
 		self:step(t - last)
 		last = t
+		self:publish()
 		task.wait(0.1)
 	end
 
@@ -573,8 +696,13 @@ function Match.run(self: Match): string?
 	self.phase = "ended"
 	self.phaseEnds = now() + Config.Round.EndBanner
 	self.banner = if winner then winner.name .. " wins!" else "Nobody wins!"
-	self:publish()
-	task.wait(Config.Round.EndBanner)
+	while now() < self.phaseEnds do
+		local t = now()
+		self:step(t - last) -- keeps catching anyone who falls during the banner
+		last = t
+		self:publish()
+		task.wait(0.1)
+	end
 	self:finish()
 	return if winner then winner.name else nil
 end
@@ -589,8 +717,14 @@ function Match.finish(self: Match)
 			connection:Disconnect()
 		end
 		table.clear(p.connections)
+		if p.diedConnection then
+			p.diedConnection:Disconnect()
+			p.diedConnection = nil
+		end
 		local player = p.player
 		if player and player.Parent and p.state ~= "out" then
+			player:SetAttribute("GW_PushReady", 0)
+			player:SetAttribute("GW_ShakeReady", 0)
 			player:SetAttribute("GW_State", "lobby")
 			player:SetAttribute("GW_Banner", "")
 			-- A fresh character at the lobby spawn clears ghost looks and collision groups.

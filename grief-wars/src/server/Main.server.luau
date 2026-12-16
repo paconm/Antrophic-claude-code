@@ -11,14 +11,16 @@ local Match = require(script.Parent.Match)
 
 local ARENA_ORIGIN = Vector3.new(0, 200, 0)
 local LOBBY_POSITION = Vector3.new(140, 215, 0)
-local STARTER_ORIGIN = Vector3.new(0, 200, 1200)
-local STARTER_SPACING = 300
+-- Starter arenas stay close to the lobby so they are quick to load on a phone.
+local STARTER_ORIGIN = Vector3.new(140, 200, 160)
+local STARTER_SPACING = 90
 
 local currentMatch: Match.Match? = nil
 local matchOf: { [Player]: Match.Match } = {}
 local inStarter: { [Player]: boolean } = {}
 local starterDone: { [Player]: boolean } = {}
 local starterSlots: { [number]: boolean } = {}
+local lastRequest: { [Player]: number } = {}
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -35,6 +37,8 @@ PhysicsService:CollisionGroupSetCollidable("GW_Ghost", "GW_Ghost", false)
 
 Players.RespawnTime = 1
 
+local lobbySpawn: SpawnLocation
+
 local function buildLobby()
 	local folder = Instance.new("Folder")
 	folder.Name = "Lobby"
@@ -46,12 +50,12 @@ local function buildLobby()
 	floor.Color = Config.Colors.Lobby
 	floor.Material = Enum.Material.SmoothPlastic
 	floor.Parent = folder
-	for _, offset in { Vector3.new(24.5, 3, 0), Vector3.new(-24.5, 3, 0), Vector3.new(0, 3, 24.5), Vector3.new(0, 3, -24.5) } do
+	for _, offset in { Vector3.new(24.5, 7, 0), Vector3.new(-24.5, 7, 0), Vector3.new(0, 7, 24.5), Vector3.new(0, 7, -24.5) } do
 		local rail = Instance.new("Part")
 		rail.Name = "Rail"
 		rail.Anchored = true
 		rail.Transparency = 0.6
-		rail.Size = if offset.X ~= 0 then Vector3.new(1, 4, 50) else Vector3.new(50, 4, 1)
+		rail.Size = if offset.X ~= 0 then Vector3.new(1, 12, 50) else Vector3.new(50, 12, 1)
 		rail.Position = LOBBY_POSITION + offset
 		rail.Color = Config.Colors.Lobby
 		rail.Parent = folder
@@ -65,6 +69,7 @@ local function buildLobby()
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Parent = folder
+	lobbySpawn = spawn
 	folder.Parent = workspace
 end
 buildLobby()
@@ -101,7 +106,7 @@ local function runStarter(player: Player)
 	end
 	starterSlots[slot] = true
 	local match = Match.new({
-		origin = STARTER_ORIGIN + Vector3.new(slot * STARTER_SPACING, 0, 0),
+		origin = STARTER_ORIGIN + Vector3.new(0, 0, (slot - 1) * STARTER_SPACING),
 		rings = Config.Starter.Rings,
 		layers = Config.Starter.Layers,
 		humans = { player },
@@ -122,14 +127,17 @@ local function runStarter(player: Player)
 		matchOf[player] = nil
 	end
 	inStarter[player] = nil
-	starterDone[player] = true
 	if player.Parent then
+		starterDone[player] = true
 		setLobbyHud(player, "waiting", 0)
+		task.wait(1.5) -- the fresh lobby character loads first, so the player is moved only once
 		tryJoinRunning(player)
 	end
 end
 
 local function onPlayerAdded(player: Player)
+	-- Templates often ship with their own spawn; always use the lobby's.
+	player.RespawnLocation = lobbySpawn
 	setLobbyHud(player, "waiting", 0)
 	if isNewPlayer(player) then
 		task.spawn(runStarter, player)
@@ -151,10 +159,10 @@ Players.PlayerRemoving:Connect(function(player)
 	matchOf[player] = nil
 	inStarter[player] = nil
 	starterDone[player] = nil
+	lastRequest[player] = nil
 end)
 
 -- Ghost requests: the only thing a client may ask for in this phase.
-local lastRequest: { [Player]: number } = {}
 Remotes.get("GhostAction").OnServerEvent:Connect(function(player, action)
 	if action ~= "Push" and action ~= "Shake" then
 		return
@@ -169,7 +177,6 @@ Remotes.get("GhostAction").OnServerEvent:Connect(function(player, action)
 		match:ghostAction(player, action :: string)
 	end
 end)
-Remotes.get("Knock") -- created for clients
 
 ----------------------------------------------------------------------
 -- Main round loop
@@ -212,7 +219,7 @@ while true do
 	if #humans > 0 then
 		local participants = math.min(Config.Bots.FillTo(#humans), Config.Round.MaxPlayers)
 		local rings, layers = sizeFor(participants)
-		local match = Match.new({
+		local built, match = pcall(Match.new, {
 			origin = ARENA_ORIGIN,
 			rings = rings,
 			layers = layers,
@@ -221,6 +228,11 @@ while true do
 			isStarter = false,
 			hazardStartAfter = Config.Hazard.StartAfter,
 		})
+		if not built then
+			warn("GRIEF WARS: could not build the arena:", match)
+			task.wait(5)
+			continue
+		end
 		currentMatch = match
 		for _, player in humans do
 			matchOf[player] = match

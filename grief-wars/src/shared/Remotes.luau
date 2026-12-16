@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local NAMES = {
 	"GhostAction", -- client -> server: "Push" or "Shake". The server decides everything else.
 	"Knock", -- server -> one client: a velocity to add to that player's own character.
+	"Settle", -- server -> one client: you were just moved, stop your falling speed.
 }
 
 local Remotes = {}
