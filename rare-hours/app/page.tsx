@@ -1,0 +1,54 @@
+import Link from "next/link";
+import Film from "@/components/Film";
+import HoldForm from "@/components/HoldForm";
+import { SCENES } from "@/lib/film";
+import { dropState } from "@/lib/drops";
+import { doorTime } from "@/lib/config";
+
+export default async function Home() {
+  const { current, next } = await dropState();
+  return (
+    <main>
+      <Film />
+      {/* Shown instead of the film when the visitor asks for reduced motion. */}
+      <div className="stills">
+        {SCENES.map((s) => {
+          const f = String(Math.round((s.from + s.to) / 2)).padStart(3, "0");
+          return (
+            <figure key={s.name}>
+              <picture>
+                <source media="(min-width: 800px) and (orientation: landscape)" srcSet={`/film/d/${f}.webp`} />
+                <img src={`/film/m/${f}.webp`} alt={s.name} loading="lazy" />
+              </picture>
+              <figcaption><span>{s.caption[0]}</span><span>{s.caption[1]}</span></figcaption>
+            </figure>
+          );
+        })}
+      </div>
+      <section className="doors">
+        {current ? (
+          <>
+            <h2>The doors are open.</h2>
+            <p className="when">They close {doorTime(current.closes_at)}, Amsterdam time.</p>
+            <Link className="enter" href="/drop">Enter the drop</Link>
+          </>
+        ) : next ? (
+          <>
+            <h2>Doors open {doorTime(next.opens_at)}.</h2>
+            <p className="when">Amsterdam time. They close {doorTime(next.closes_at)}. Each piece exists once.</p>
+          </>
+        ) : (
+          <>
+            <h2>The doors are closed.</h2>
+            <p className="when">The next drop has no date yet.</p>
+          </>
+        )}
+        <HoldForm label={current ? "Hold my spot for the next drop" : "Hold my spot"} />
+      </section>
+      <footer className="foot">
+        <Link href="/drop">The pieces</Link><Link href="/legal/business">Business details</Link><Link href="/legal/terms">Terms</Link>
+        <Link href="/legal/privacy">Privacy</Link><Link href="/legal/returns">Returns</Link>
+      </footer>
+    </main>
+  );
+}

@@ -1,0 +1,29 @@
+import type { Metadata, Viewport } from "next";
+import { Instrument_Serif, Inter } from "next/font/google";
+import Link from "next/link";
+import "./globals.css";
+
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+
+export const metadata: Metadata = {
+  title: "Rare Hours",
+  description: "Checked second-hand designer pieces, sold in short timed drops. Each piece exists once.",
+};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0b0b0a" };
+// Every page reads the real clock and live stock, so nothing is prebuilt.
+export const dynamic = "force-dynamic";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+      <body>
+        <header className="top">
+          <Link href="/">Rare Hours</Link>
+          <Link href="/menu">Menu</Link>
+        </header>
+        {children}
+      </body>
+    </html>
+  );
+}
