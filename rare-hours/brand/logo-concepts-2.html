@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rare Hours: logo concepts, round 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Italiana&family=Jost:wght@200;300&family=Instrument+Serif&family=Inter:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0b0b0a; --paper:#ece8e0; --quiet:#8d8a83; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--paper); font: 400 15px/1.5 Inter, system-ui, sans-serif; padding: 48px; width: 1500px; }
+  h1 { font: 400 44px/1 "Instrument Serif", serif; } .sub { color: var(--quiet); margin: 8px 0 36px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .c { border: 1px solid #2a2926; }
+  .big { height: 250px; display: grid; place-items: center; background: radial-gradient(90% 120% at 90% 0%, rgba(226,178,118,.10), transparent 60%); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-top: 1px solid #2a2926; }
+  .light { background: var(--paper); padding: 8px 16px; display: grid; place-items: center; height: 60px; }
+  .av { width: 60px; height: 60px; border-radius: 50%; background: #000; border: 1px solid #2a2926; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .txt { padding: 14px 18px 18px; border-top: 1px solid #2a2926; } .txt b { font: 400 24px/1.1 "Instrument Serif", serif; display: block; margin-bottom: 4px; } .txt span { color: var(--quiet); font-size: 14px; }
+</style></head><body>
+<h1>Rare Hours: round two, quiet luxury</h1>
+<p class="sub">Six new directions: thin letters, a lot of air, one amber detail. Each shown large, on a light label, and as a round profile picture.</p>
+<div class="grid" id="g"></div>
+<script>
+const CG = "'Cormorant Garamond', serif", IT = "Italiana, serif", JO = "Jost, sans-serif";
+const C = [
+ { n: "E. The hairline", d: "Wide-spaced light capitals over one amber hairline. Nothing else. Reads as an old house that does not need to shout.",
+   vb: "0 0 460 110", w: 400, big: (f,a) => `<text x="230" y="56" text-anchor="middle" font-family="${CG}" font-weight="300" font-size="50" letter-spacing="13" fill="${f}">RARE HOURS</text><line x1="196" y1="84" x2="258" y2="84" stroke="${a}" stroke-width="1.6"/>`,
+   avb: "0 0 100 100", av: (f,a) => `<text x="52" y="58" text-anchor="middle" font-family="${CG}" font-weight="300" font-size="44" letter-spacing="5" fill="${f}">RH</text><line x1="36" y1="72" x2="64" y2="72" stroke="${a}" stroke-width="2.4"/>` },
+ { n: "F. The shared stem", d: "A monogram where R and H are one letter: the R grows out of the H's left stem. Drawn in a single thin line, with the bar that joins them in amber.",
+   vb: "0 0 154 140", w: 165, big: (f,a) => `<g fill="none" stroke="${f}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 20V120"/><path d="M38 20H62a25 25 0 0 1 0 50H38"/><path d="M62 70L92 120"/><path d="M116 20V120"/></g><path d="M64 70H116" stroke="${a}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+   avb: "0 0 154 140", av: null },
+ { n: "G. The arc", d: "A thin arc of a clock face above the name, with one amber point where the hour falls. The arc and point alone work as the small mark.",
+   vb: "0 0 460 150", w: 400, big: (f,a) => `<path d="M150 62A110 110 0 0 1 310 62" fill="none" stroke="${f}" stroke-width="1.3"/><circle cx="280" cy="39.5" r="4.6" fill="${a}"/><text x="230" y="118" text-anchor="middle" font-family="${IT}" font-size="46" letter-spacing="9" fill="${f}">RARE HOURS</text>`,
+   avb: "0 0 100 100", av: (f,a) => `<path d="M18 58A44 44 0 0 1 82 58" fill="none" stroke="${f}" stroke-width="2.2"/><circle cx="70" cy="48.8" r="4.6" fill="${a}"/><text x="51.5" y="84" text-anchor="middle" font-family="${IT}" font-size="20" letter-spacing="3" fill="${f}">RH</text>` },
+ { n: "H. The two voices", d: "Rare in a soft italic, HOURS in small spaced capitals beneath it, an amber hairline between. Feels like a perfume or watch house label.",
+   vb: "0 0 300 170", w: 270, big: (f,a) => `<text x="150" y="78" text-anchor="middle" font-family="${CG}" font-style="italic" font-weight="300" font-size="92" fill="${f}">Rare</text><line x1="120" y1="104" x2="180" y2="104" stroke="${a}" stroke-width="1.5"/><text x="154" y="142" text-anchor="middle" font-family="${JO}" font-weight="300" font-size="21" letter-spacing="15" fill="${f}">HOURS</text>`,
+   avb: "0 0 100 100", av: (f,a) => `<text x="48" y="62" text-anchor="middle" font-family="${CG}" font-style="italic" font-weight="300" font-size="58" fill="${f}">R</text><text x="68" y="62" text-anchor="middle" font-family="${CG}" font-style="italic" font-weight="300" font-size="30" fill="${f}">h</text><line x1="36" y1="76" x2="64" y2="76" stroke="${a}" stroke-width="2.2"/>` },
+ { n: "I. The colon", d: "Thin lowercase letters with the two amber dots of a clock between the words: rare:hours. The short form r:h is the profile picture and the watch face.",
+   vb: "0 0 460 110", w: 400, big: (f,a) => `<text x="212" y="72" text-anchor="end" font-family="${JO}" font-weight="200" font-size="62" letter-spacing="5" fill="${f}">rare</text><circle cx="231" cy="42" r="4.2" fill="${a}"/><circle cx="231" cy="67" r="4.2" fill="${a}"/><text x="252" y="72" font-family="${JO}" font-weight="200" font-size="62" letter-spacing="5" fill="${f}">hours</text>`,
+   avb: "0 0 100 100", av: (f,a) => `<text x="40" y="64" text-anchor="end" font-family="${JO}" font-weight="200" font-size="46" fill="${f}">r</text><circle cx="50" cy="42" r="3.6" fill="${a}"/><circle cx="50" cy="59" r="3.6" fill="${a}"/><text x="60" y="64" font-family="${JO}" font-weight="200" font-size="46" fill="${f}">h</text>` },
+ { n: "J. The golden hour", d: "A thin horizon line with a low amber sun resting on it, above the name: the last warm light of the day. The sun and line alone are the small mark.",
+   vb: "0 0 460 150", w: 400, big: (f,a) => `<path d="M206 62A24 24 0 0 1 254 62Z" fill="${a}"/><line x1="130" y1="62" x2="330" y2="62" stroke="${f}" stroke-width="1.3"/><text x="230" y="118" text-anchor="middle" font-family="${CG}" font-weight="300" font-size="46" letter-spacing="11" fill="${f}">RARE HOURS</text>`,
+   avb: "0 0 100 100", av: (f,a) => `<path d="M30 56A20 20 0 0 1 70 56Z" fill="${a}"/><line x1="14" y1="56" x2="86" y2="56" stroke="${f}" stroke-width="2"/>` },
+];
+const svg = (vb, w, body) => { const [, , vw, vh] = vb.split(" ").map(Number); return `<svg width="${w}" height="${Math.round(w * vh / vw)}" viewBox="${vb}">${body}</svg>`; };
+document.getElementById("g").innerHTML = C.map(c => `<div class="c"><div class="big">${svg(c.vb, c.w, c.big("#ece8e0", "#e2b276"))}</div>
+<div class="row"><div class="light">${svg(c.vb, Math.min(190, Math.round(44 * c.vb.split(" ")[2] / c.vb.split(" ")[3])), c.big("#0b0b0a", "#b07a36"))}</div><div class="av">${svg(c.avb, c.av ? 54 : 40, (c.av || c.big)("#ece8e0", "#e2b276"))}</div></div>
+<div class="txt"><b>${c.n}</b><span>${c.d}</span></div></div>`).join("");
+</script></body></html>
