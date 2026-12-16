@@ -14,7 +14,7 @@ export default function BuyBar({ href, name, price }: { href: string; name: stri
   return (
     <div className={`buybar${show ? " on" : ""}`} aria-hidden={!show}>
       <span><b>{name}</b> {price}</span>
-      <a href={href} tabIndex={show ? 0 : -1}>Buy</a>
+      <a href={href} tabIndex={show ? 0 : -1}>Buy now</a>
     </div>
   );
 }

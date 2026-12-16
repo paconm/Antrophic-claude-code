@@ -7,6 +7,7 @@ import BuyBar from "@/components/BuyBar";
 import Track from "@/components/Track";
 import type { Metadata } from "next";
 import { SHOP, doorTime, euro, siteUrl } from "@/lib/config";
+import { getOffers, price } from "@/lib/offers";
 
 // Link previews in TikTok, Instagram and WhatsApp: the piece's own photo, name, size and price.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -28,13 +29,17 @@ export default async function PiecePage({ params }: { params: Promise<{ slug: st
     availability: a, doorTime: a === "future" && drop ? doorTime(drop.opens_at) : null, frames: spin?.frames ?? null, reasons: [] };
   const nextDoor = state.next ? doorTime(state.next.opens_at) : null;
   const report = p.spin_report;
+  // Bundle deal: the best match that can be bought right now, at the real bundle percentage set in the admin.
+  const offers = await getOffers();
+  const mate = a === "open" && offers.bundlePercent > 0 ? rail.find((r) => r.availability === "open") : undefined;
+  const both = mate ? price([p.price_cents, mate.priceCents], offers, "") : null;
   return (
     <main>
       <PieceStage main={main} photos={p.photos.length ? p.photos : [main.image]} sold={a === "sold"} rail={rail} nextDoor={nextDoor}
         sub={`${a === "sold" ? "Sold · " : ""}${p.brand} · size ${p.size}${p.photos.length > 1 ? ` · ${p.photos.length} photos, swipe` : ""}`} />
       <section className="facts">
         <p className="price">{a === "sold" ? "Sold" : euro(p.price_cents)}</p>
-        {a === "open" && <Link id="buy-main" className="buy" href={`/checkout/${p.slug}`}>Buy</Link>}
+        {a === "open" && <Link id="buy-main" className="buy" href={`/checkout/${p.slug}`}>Buy now · {euro(p.price_cents)}</Link>}
         {a === "sold" && <p className="state quiet">This piece existed once. It went for {euro(p.price_cents)}.</p>}
         {a === "held" && <p className="state">Someone is paying for this piece right now. If they don&apos;t finish, it comes back within {SHOP.checkoutHoldMinutes} minutes.</p>}
         {a === "future" && drop && <><p className="state">Doors open {doorTime(drop.opens_at)}, Amsterdam time.</p><HoldForm slug={p.slug} label="Tell me when it drops" button="Tell me" /></>}
@@ -46,6 +51,17 @@ export default async function PiecePage({ params }: { params: Promise<{ slug: st
             <span>Checked by us before it ships. <Link href="/legal/returns">Returns</Link></span>
           </p>
         )}
+        {mate && both && (
+          <div className="bundle">
+            <img src={mate.image} alt="" loading="lazy" />
+            <div>
+              <p className="lead">Bundle deal: {offers.bundlePercent}% off both</p>
+              <p>Add <Link href={`/piece/${mate.slug}`}>{mate.name}, size {mate.size}</Link>. Together {euro(both.subtotal - both.discount)}, you save {euro(both.discount)}.</p>
+            </div>
+            <Link className="buy line" href={`/checkout/${p.slug}?with=${mate.slug}`}>Buy both · {euro(both.subtotal - both.discount)}</Link>
+          </div>
+        )}
+        {a === "open" && offers.codePercent > 0 && <p className="codeline">Exclusive: {offers.codePercent}% off one order for people on the list. <Link href="/#doors">Get the code</Link></p>}
         {(a === "sold" || a === "held") && rail.some((r) => r.availability === "open") && (
           <div className="still-here">
             <p className="quiet">Still here</p>

@@ -22,13 +22,15 @@ void main(){
   // The lamp: high on the right, falling off across the room.
   vec2 lamp = vec2(r.x / r.y * 0.92, 0.88);
   float d = distance(p, lamp);
-  float light = exp(-d * 1.9);
+  float breathe = 0.92 + 0.08 * sin(t * 0.35);
+  float light = exp(-d * 1.55) * breathe;
   float beam = exp(-d * 0.75) * smoothstep(0.0, 1.0, uv.y * 0.6 + uv.x * 0.6);
   vec3 amber = vec3(1.0, 0.66, 0.30), ash = vec3(0.60, 0.58, 0.55);
   vec3 col = vec3(0.035, 0.034, 0.032);
-  col += ash * smoke * 0.075 * (0.35 + beam);
-  col += amber * smoke * light * 0.42;
-  col += amber * light * 0.06;
+  col += ash * smoke * 0.12 * (0.35 + beam);
+  col += amber * smoke * light * 0.6;
+  col += amber * light * 0.13;
+  col += amber * exp(-d * 7.0) * 0.35;                                        // the bulb itself
   col *= 0.75 + 0.25 * smoothstep(1.25, 0.2, distance(uv, vec2(0.6, 0.6)));  // corners fall away
   col += (h(gl_FragCoord.xy + t) - 0.5) * 0.022;                           // fine grain, hides banding
   gl_FragColor = vec4(col, 1.0);

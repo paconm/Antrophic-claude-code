@@ -1,5 +1,6 @@
 import { one } from "@/lib/db";
 import { addHold } from "@/lib/holds";
+import { getOffers } from "@/lib/offers";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -10,5 +11,6 @@ export async function POST(req: Request) {
     productId = p.id;
   }
   const ok = await addHold(String(body.contact ?? ""), productId);
-  return Response.json({ ok }, { status: ok ? 200 : 400 });
+  const o = ok ? await getOffers() : null;
+  return Response.json({ ok, code: o && o.codePercent > 0 ? o.code : null, percent: o?.codePercent ?? 0 }, { status: ok ? 200 : 400 });
 }

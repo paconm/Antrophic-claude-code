@@ -5,9 +5,11 @@ import Track from "@/components/Track";
 import { SCENES } from "@/lib/film";
 import { dropState } from "@/lib/drops";
 import { doorTime } from "@/lib/config";
+import { getOffers } from "@/lib/offers";
 
 export default async function Home() {
   const { current, next } = await dropState();
+  const offers = await getOffers();
   return (
     <main>
       <link rel="preload" as="image" href="/film/m/001.webp" media="(max-width: 799px)" />
@@ -46,7 +48,9 @@ export default async function Home() {
             <p className="when">The next drop has no date yet.</p>
           </>
         )}
-        <HoldForm label={current ? "Hold my spot for the next drop" : "Hold my spot"} />
+        {offers.codePercent > 0
+          ? <HoldForm label={`Exclusive: ${offers.codePercent}% off one order for people on the list. Leave your email or phone.`} button="Get my code" />
+          : <HoldForm label={current ? "Hold my spot for the next drop" : "Hold my spot"} />}
       </section>
       <footer className="foot">
         <Link href="/drop">The pieces</Link><Link href="/legal/business">Business details</Link><Link href="/legal/terms">Terms</Link>

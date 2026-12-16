@@ -1,6 +1,7 @@
 import { q } from "./db";
 import { SHOP, doorTime, siteUrl } from "./config";
 import { sendEmail } from "./email";
+import { getOffers } from "./offers";
 
 export function parseContact(raw: string): { contact: string; kind: "email" | "phone" } | null {
   const v = raw.trim();
@@ -14,7 +15,10 @@ export function parseContact(raw: string): { contact: string; kind: "email" | "p
 export async function addHold(raw: string, productId = 0): Promise<boolean> {
   const c = parseContact(raw);
   if (!c) return false;
-  await q("INSERT INTO holds (contact, kind, product_id) VALUES ($1,$2,$3) ON CONFLICT (contact, product_id) DO NOTHING", [c.contact, c.kind, productId]);
+  const fresh = await q("INSERT INTO holds (contact, kind, product_id) VALUES ($1,$2,$3) ON CONFLICT (contact, product_id) DO NOTHING RETURNING id", [c.contact, c.kind, productId]);
+  const o = await getOffers();
+  if (fresh.length && c.kind === "email" && o.codePercent > 0)
+    await sendEmail(c.contact, `${SHOP.name}: your code ${o.code}`, `Your spot is held.\n\nYour code is ${o.code}: ${o.codePercent}% off one order. Enter it at checkout.\n\n${SHOP.name}`);
   return true;
 }
 

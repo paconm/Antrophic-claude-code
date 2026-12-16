@@ -193,3 +193,30 @@ body { position: relative; z-index: 0; }
 /* Captions must read on bright footage as well as dark: a soft shade rises from the bottom of the film. */
 .film-stage::after { content: ""; position: absolute; inset: 45% 0 0 0; background: linear-gradient(to bottom, transparent, rgba(8,8,7,.72)); pointer-events: none; }
 .cap, .skip { z-index: 1; }
+
+/* Stronger actions: the lamp colour fills the one thing to press on each screen. */
+.buy { background: var(--amber); color: #0b0b0a; font-size: 17px; font-weight: 600; padding: 19px 20px; letter-spacing: .01em; box-shadow: 0 0 44px rgba(226,178,118,.22); transition: filter .15s ease, transform .15s ease; }
+.buy:hover { filter: brightness(1.08); } .buy:active { transform: scale(.985); }
+.buy.line { background: none; color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); margin-top: 0; }
+.buybar a { background: var(--amber); color: #0b0b0a; font-weight: 600; }
+.facts .price { font-size: 44px; }
+.doors .enter { background: var(--amber); color: #0b0b0a; font-weight: 600; font-size: 17px; text-decoration: none; padding: 18px 34px; margin-top: 26px; align-self: flex-start; box-shadow: 0 0 44px rgba(226,178,118,.22); }
+.skip { background: var(--amber); color: #0b0b0a; border: 0; padding: 11px 18px; font-size: 14px; font-weight: 600; }
+.hold label { font-size: 15px; color: var(--paper); }
+.hold button { background: var(--amber); color: #0b0b0a; font-weight: 600; padding: 12px 18px; margin: 4px 0 6px 12px; }
+.hold .got { margin-top: 6px; font: 400 26px/1.2 var(--serif); }
+.hold .got b { color: var(--amber); font-weight: 400; letter-spacing: .04em; }
+.hold .got span { display: block; font: 400 13px/1.5 var(--sans); color: var(--quiet); margin-top: 4px; }
+.bundle { margin-top: 26px; padding-top: 18px; border-top: 1px solid rgba(226,178,118,.45); display: grid; grid-template-columns: 64px 1fr; gap: 12px 14px; align-items: center; }
+.bundle img { width: 64px; height: 80px; object-fit: cover; background: var(--backdrop); }
+.bundle .lead { font: 400 24px/1.15 var(--serif); color: var(--amber); }
+.bundle p + p { font-size: 14px; margin-top: 4px; }
+.bundle .buy { grid-column: 1 / -1; }
+.codeline { margin-top: 18px; font-size: 14px; } .codeline a { color: var(--amber); }
+.sum .save { color: var(--amber); } .sum .tot { font: 400 24px/1.2 var(--serif); padding-top: 6px; }
+.code { margin: 14px 0 18px; } .code label { display: block; font-size: 13px; color: var(--quiet); margin-bottom: 6px; }
+.code div { display: flex; border-bottom: 1px solid var(--line); max-width: 320px; }
+.code input { flex: 1; min-width: 0; background: none; border: 0; padding: 10px 0; font-size: 16px; outline: none; text-transform: uppercase; }
+.code button { background: none; border: 0; color: var(--amber); padding: 10px 0 10px 14px; cursor: pointer; font-size: 15px; }
+.code p { font-size: 13px; margin-top: 8px; }
+.assure { color: #b9b5ad; }

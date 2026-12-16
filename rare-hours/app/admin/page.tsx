@@ -6,7 +6,9 @@ import { doorTime, euro } from "@/lib/config";
 import { toInput } from "@/lib/time";
 import { mollieConfigured } from "@/lib/mollie";
 import type { Order, Product } from "@/lib/types";
-import { deleteDrop, loginAction, logoutAction, remindAction, saveDrop, saveOrderCosts } from "./actions";
+import { deleteDrop, loginAction, logoutAction, remindAction, saveDrop, saveOffersAction, saveOrderCosts } from "./actions";
+import { getOffers } from "@/lib/offers";
+import { orderTotal } from "@/lib/checkout";
 
 const eur = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
 
@@ -28,10 +30,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   }
   const [state, pieces, orders, holds, emails] = await Promise.all([
     dropState(), q<Product>("SELECT * FROM products ORDER BY id"),
-    q<Order & { product: string; buy_cost_cents: number }>("SELECT o.*, p.name AS product, p.buy_cost_cents FROM orders o JOIN products p ON p.id=o.product_id ORDER BY o.id DESC LIMIT 200"),
+    q<Order & { product: string; buy_cost_cents: number }>("SELECT o.*, p.name || COALESCE(' + ' || p2.name, '') AS product, (p.buy_cost_cents + COALESCE(p2.buy_cost_cents, 0))::int AS buy_cost_cents FROM orders o JOIN products p ON p.id=o.product_id LEFT JOIN products p2 ON p2.id=o.extra_product_id ORDER BY o.id DESC LIMIT 200"),
     q<{ kind: string; n: number; waiting: number }>("SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE notified_at IS NULL)::int AS waiting FROM holds GROUP BY kind"),
     q<{ id: number; recipient: string; subject: string; sent: boolean; created_at: Date }>("SELECT id, recipient, subject, sent, created_at FROM emails ORDER BY id DESC LIMIT 15"),
   ]);
+  const offers = await getOffers();
   const ev = await q<{ name: string; n: number }>("SELECT name, count(*)::int AS n FROM events WHERE at > now() - interval '14 days' GROUP BY name");
   const n = (k: string) => ev.find((e) => e.name === k)?.n ?? 0;
   const recent = orders.filter((o) => o.created_at.getTime() > Date.now() - 14 * 864e5);
@@ -40,7 +43,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const byPiece = await q<{ slug: string; views: number; spins: number }>(
     "SELECT slug, count(*) FILTER (WHERE name='piece_view')::int AS views, count(*) FILTER (WHERE name='spin_open')::int AS spins FROM events WHERE at > now() - interval '14 days' AND slug <> '' GROUP BY slug ORDER BY 2 DESC LIMIT 12");
   const paid = orders.filter((o) => o.status === "paid");
-  const profit = (o: (typeof paid)[number]) => o.price_cents + o.shipping_charge_cents - o.buy_cost_cents - (o.fee_cents ?? 0) - (o.shipping_cost_cents ?? 0);
+  const profit = (o: (typeof paid)[number]) => orderTotal(o) - o.buy_cost_cents - (o.fee_cents ?? 0) - (o.shipping_cost_cents ?? 0);
   return (
     <main className="admin">
       <h1>Admin</h1>
@@ -84,13 +87,22 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </tbody>
       </table></div>
 
+      <h2 id="offers">Offers</h2>
+      <p className="quiet">These are real discounts, taken off at checkout exactly as shown in the shop. 0 switches an offer off and removes it from the shop. The two never stack: a buyer gets whichever saves more. The shop was seeded with test values (10%, 5%, FIRSTHOUR): set your own before going live.</p>
+      <form action={saveOffersAction} className="rowf" style={{ marginTop: 10, maxWidth: 640 }}>
+        <div><label htmlFor="bp">Bundle deal: % off when two pieces are bought together</label><input id="bp" name="bundle" inputMode="numeric" defaultValue={offers.bundlePercent} /></div>
+        <div><label htmlFor="cp">Code: % off one order</label><input id="cp" name="percent" inputMode="numeric" defaultValue={offers.codePercent} /></div>
+        <div><label htmlFor="cc">Code given to people who sign up</label><input id="cc" name="code" defaultValue={offers.code} /></div>
+        <button>Save offers</button>
+      </form>
+
       <h2 id="orders">Orders</h2>
       {orders.length === 0 ? <p className="quiet">No orders yet.</p> : (
         <div className="scroll"><table>
           <thead><tr><th>#</th><th>When</th><th>Piece</th><th>Buyer</th><th>Ship to</th><th>Status</th><th className="num">Paid</th></tr></thead>
           <tbody>{orders.map((o) => (
             <tr key={o.id}><td>{o.id}</td><td>{doorTime(o.created_at)}</td><td>{o.product}</td><td>{o.name}<br /><span className="quiet">{o.email}</span></td>
-              <td>{o.address}<br />{o.postcode} {o.city}</td><td>{o.status}{o.test ? " (test)" : ""}</td><td className="num">{euro(o.price_cents + o.shipping_charge_cents)}</td></tr>
+              <td>{o.address}<br />{o.postcode} {o.city}</td><td>{o.status}{o.test ? " (test)" : ""}</td><td className="num">{euro(orderTotal(o))}{o.discount_cents ? <><br /><span className="quiet">{o.discount_label}</span></> : ""}</td></tr>
           ))}</tbody>
         </table></div>
       )}
@@ -102,7 +114,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <tbody>
             {paid.map((o) => (
               <tr key={o.id}>
-                <td>{o.product}{o.test ? " (test)" : ""}</td><td className="num">{euro(o.price_cents)}</td><td className="num">{euro(o.shipping_charge_cents)}</td><td className="num">{euro(o.buy_cost_cents)}</td>
+                <td>{o.product}{o.test ? " (test)" : ""}</td><td className="num">{euro(o.price_cents - o.discount_cents)}</td><td className="num">{euro(o.shipping_charge_cents)}</td><td className="num">{euro(o.buy_cost_cents)}</td>
                 <td className="inline"><input form={`cost-${o.id}`} name="fee" defaultValue={eur(o.fee_cents)} placeholder="not entered" inputMode="decimal" aria-label="Mollie fee in euros" /></td>
                 <td className="inline"><input form={`cost-${o.id}`} name="ship" defaultValue={eur(o.shipping_cost_cents)} placeholder="not entered" inputMode="decimal" aria-label="Shipping cost in euros" /></td>
                 <td><form id={`cost-${o.id}`} action={saveOrderCosts}><input type="hidden" name="id" value={o.id} /><button className="ghost">Save</button></form></td>

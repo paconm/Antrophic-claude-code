@@ -6,6 +6,7 @@ import { login, logout, requireAdmin } from "@/lib/auth";
 import { fromInput } from "@/lib/time";
 import { sendDropReminders } from "@/lib/holds";
 import type { Product } from "@/lib/types";
+import { saveOffers } from "@/lib/offers";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const cents = (v: string) => (v === "" ? null : Math.round(parseFloat(v.replace(",", ".")) * 100));
@@ -96,4 +97,12 @@ export async function remindAction() {
   await requireAdmin();
   const n = await sendDropReminders();
   redirect("/admin?msg=" + encodeURIComponent(n ? `${n} reminder${n > 1 ? "s" : ""} written to the outbox.` : "Nothing to send: no drop is open or opening within 24 hours, or everyone has been told."));
+}
+
+export async function saveOffersAction(f: FormData) {
+  await requireAdmin();
+  const pct = (k: string) => Math.max(0, Math.min(50, Math.round(Number(s(f, k).replace(",", ".")) || 0)));
+  await saveOffers({ bundlePercent: pct("bundle"), codePercent: pct("percent"), code: s(f, "code").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20) });
+  revalidatePath("/", "layout");
+  redirect("/admin?msg=" + encodeURIComponent("Offers saved.") + "#offers");
 }

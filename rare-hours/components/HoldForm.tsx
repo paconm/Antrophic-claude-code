@@ -6,11 +6,16 @@ export default function HoldForm({ slug, label = "Hold my spot", button = "Hold 
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<{ code: string; percent: number } | null>(null);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setNote("");
     const r = await fetch("/api/hold", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contact: value, slug }) }).catch(() => null);
     setBusy(false);
-    if (r?.ok) { setNote("Done. We'll tell you before the doors open."); setValue(""); }
+    if (r?.ok) {
+      const j = await r.json().catch(() => null);
+      if (j?.code) setCode({ code: j.code, percent: j.percent });
+      setNote("Done. We'll tell you before the doors open."); setValue("");
+    }
     else setNote(r?.status === 400 ? "That doesn't look like an email address or a phone number." : "That didn't go through. Please try again.");
   }
   return (
@@ -21,6 +26,7 @@ export default function HoldForm({ slug, label = "Hold my spot", button = "Hold 
         <button disabled={busy}>{button}</button>
       </div>
       <p className="note" role="status">{note}</p>
+      {code && <p className="got" role="status">Your code: <b>{code.code}</b><span>{code.percent}% off one order. Enter it at checkout.</span></p>}
     </form>
   );
 }

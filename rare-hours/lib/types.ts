@@ -19,5 +19,5 @@ export type Order = {
   id: number; token: string; product_id: number; email: string; name: string; address: string; postcode: string;
   city: string; country: string; price_cents: number; shipping_charge_cents: number; shipping_cost_cents: number | null;
   fee_cents: number | null; status: "pending" | "paid" | "failed" | "expired" | "refunded"; mollie_id: string | null;
-  test: boolean; created_at: Date; paid_at: Date | null;
+  test: boolean; created_at: Date; paid_at: Date | null; extra_product_id: number | null; discount_cents: number; discount_label: string;
 };

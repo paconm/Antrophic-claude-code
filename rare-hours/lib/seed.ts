@@ -53,6 +53,8 @@ export async function seedIfEmpty(run: Run): Promise<void> {
     await run("INSERT INTO drops (id, name, opens_at, closes_at) VALUES (1, 'Test drop', now(), now() + interval '14 days'), (2, 'Next test drop', now() + interval '21 days', now() + interval '23 days') ON CONFLICT DO NOTHING");
     await run("SELECT setval(pg_get_serial_sequence('drops','id'), 2)");
   }
+  // TEST OFFERS so the buttons can be judged. Set your own numbers (or 0 to switch off) in the admin.
+  await run("INSERT INTO settings (key, value) VALUES ('bundle_percent','10'), ('code_percent','5'), ('code','FIRSTHOUR') ON CONFLICT DO NOTHING");
   for (const p of SEED_PIECES) {
     await run(
       `INSERT INTO products (slug,name,brand,category,colour,season,style,size,measurements,grade,description,checks,price_cents,buy_cost_cents,drop_id,status,photos,flaws,spin)
