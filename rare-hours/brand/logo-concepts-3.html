@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rare Hours: RH monogram, round 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Instrument+Serif&family=Inter:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0b0b0a; --paper:#ece8e0; --quiet:#8d8a83; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--paper); font: 400 15px/1.5 Inter, system-ui, sans-serif; padding: 48px; width: 1500px; }
+  h1 { font: 400 44px/1 "Instrument Serif", serif; } .sub { color: var(--quiet); margin: 8px 0 30px; max-width: 900px; }
+  h2 { font: 400 26px/1.1 "Instrument Serif", serif; margin: 34px 0 4px; } h2 + p { color: var(--quiet); margin-bottom: 14px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .c { border: 1px solid #2a2926; position: relative; }
+  .big { height: 290px; display: grid; place-items: center; background: radial-gradient(90% 120% at 90% 0%, rgba(226,178,118,.10), transparent 60%); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid #2a2926; color: var(--quiet); font-size: 13px; }
+  .light { background: var(--paper); display: grid; place-items: center; height: 64px; width: 84px; }
+  .av { width: 64px; height: 64px; border-radius: 50%; background: #000; border: 1px solid #2a2926; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .id { position: absolute; left: 16px; top: 12px; font: 400 22px/1 "Instrument Serif", serif; color: var(--quiet); }
+</style></head><body>
+<h1>Rare Hours: the RH monogram in Roman capitals</h1>
+<p class="sub">Three ways to put the letters together (rows 1 to 3), each with three surroundings (a: letters only, b: thin circle, c: name underneath). Each shown large, on a light label and as a round profile picture. Say a number and letter, for example "2b".</p>
+<div id="g"></div>
+<script>
+document.fonts.load("120px Cinzel").then(() => {
+  const F = "Cinzel, serif", S = 120, cap = S * 0.7;
+  const cx = document.createElement("canvas").getContext("2d"); cx.font = `400 ${S}px Cinzel`;
+  const wR = cx.measureText("R").width, wH = cx.measureText("H").width;
+  const t = (ch, x, y, fill, extra = "") => `<text x="${x}" y="${y}" font-family="${F}" font-size="${S}" fill="${fill}" ${extra}>${ch}</text>`;
+  // each mark returns {w, h, body} with the baseline at y = h
+  const marks = [
+    { name: "1. Joined", note: "One amber hairline runs through both letters at the waist and ties them into a single sign. The R's leg lands on the H.",
+      make: (f, a, bg) => { const hx = wR - 15, w = hx + wH; return { w, h: cap, body: t("R", 0, cap, f) + t("H", hx, cap, f) + `<rect x="${wR * 0.17}" y="${cap * 0.492}" width="${w - wR * 0.17 - wH * 0.17}" height="3.4" fill="${a}"/>` }; } },
+    { name: "2. Interlocked", note: "The R stands in front of an amber H set lower and to the right, with a clean gap where they cross, like the monograms of old houses.",
+      make: (f, a, bg) => { const dx = wR * 0.5, dy = 34; return { w: dx + wH, h: cap + dy, body: t("H", dx, cap + dy, a) + t("R", 0, cap, f, `stroke="${bg}" stroke-width="9" paint-order="stroke" stroke-linejoin="round"`) }; } },
+    { name: "3. Side by side", note: "Two letters with air between them and a thin amber line in the gap: the door ajar. The calmest of the three.",
+      make: (f, a, bg) => { const gap = 46, hx = wR + gap; return { w: hx + wH, h: cap, body: t("R", 0, cap, f) + t("H", hx, cap, f) + `<rect x="${wR + gap / 2 - 3}" y="${-10}" width="2.6" height="${cap + 20}" fill="${a}"/>` }; } },
+  ];
+  const frame = (m, kind, f, a) => {
+    const pad = 16; let w = m.w + pad * 2, h = m.h + pad * 2, inner = `<g transform="translate(${pad},${pad})">${m.body}</g>`;
+    if (kind === "b") { const r = Math.max(m.w, m.h) * 0.5 + 44, d = r * 2 + 8; inner = `<circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="none" stroke="${f}" stroke-width="1.6"/><circle cx="${d / 2}" cy="${d / 2}" r="${r - 8}" fill="none" stroke="${f}" stroke-width=".7" opacity=".6"/><g transform="translate(${d / 2 - m.w / 2},${d / 2 - m.h / 2})">${m.body}</g>`; w = h = d; }
+    if (kind === "c") { const W = Math.max(w, 250); inner = `<g transform="translate(${W / 2 - m.w / 2},${pad})">${m.body}</g><text x="${W / 2 + 5}" y="${m.h + pad + 48}" text-anchor="middle" font-family="${F}" font-size="17" letter-spacing="10" fill="${f}">RARE HOURS</text>`; w = W; h = m.h + pad + 62; }
+    return { w, h, inner };
+  };
+  const svg = (fr, height) => `<svg height="${height}" width="${Math.round(height * fr.w / fr.h)}" viewBox="0 0 ${fr.w} ${fr.h}">${fr.inner}</svg>`;
+  document.getElementById("g").innerHTML = marks.map((mk, i) => `<h2>${mk.name}</h2><p>${mk.note}</p><div class="grid">` + ["a", "b", "c"].map(k => {
+    const dark = frame(mk.make("#ece8e0", "#e2b276", "#0c0c0b"), k, "#ece8e0"), light = frame(mk.make("#0b0b0a", "#b07a36", "#ece8e0"), k, "#0b0b0a"), av = frame(mk.make("#ece8e0", "#e2b276", "#000"), k === "c" ? "a" : k, "#ece8e0");
+    return `<div class="c"><span class="id">${i + 1}${k}</span><div class="big">${svg(dark, k === "a" ? 130 : 210)}</div><div class="row"><div class="light">${svg(light, k === "a" ? 34 : 52)}</div><div class="av">${svg(av, k === "b" ? 62 : 30)}</div><span>label · profile picture</span></div></div>`;
+  }).join("") + `</div>`).join("");
+  document.body.dataset.ready = "1";
+});
+</script></body></html>
