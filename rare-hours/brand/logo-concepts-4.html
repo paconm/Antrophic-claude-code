@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rare Hours: 2c refined</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400&family=Cormorant+Garamond:wght@300;400&family=Bodoni+Moda:opsz,wght@6..96,400&family=Marcellus&family=Instrument+Serif&family=Inter:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0b0b0a; --paper:#ece8e0; --quiet:#8d8a83; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--paper); font: 400 15px/1.5 Inter, system-ui, sans-serif; padding: 48px; width: 1500px; }
+  h1 { font: 400 44px/1 "Instrument Serif", serif; } .sub { color: var(--quiet); margin: 8px 0 30px; max-width: 900px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .c { border: 1px solid #2a2926; position: relative; }
+  .big { height: 420px; display: grid; place-items: center; background: radial-gradient(90% 120% at 90% 0%, rgba(226,178,118,.10), transparent 60%); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid #2a2926; }
+  .light { background: var(--paper); display: grid; place-items: center; height: 92px; width: 130px; }
+  .av { width: 72px; height: 72px; border-radius: 50%; background: #000; border: 1px solid #2a2926; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .txt { padding: 14px 18px 18px; border-top: 1px solid #2a2926; } .txt b { font: 400 24px/1.1 "Instrument Serif", serif; display: block; margin-bottom: 4px; } .txt span { color: var(--quiet); font-size: 14px; }
+</style></head><body>
+<h1>Rare Hours: concept 2c, four refined versions</h1>
+<p class="sub">Same idea every time: the R in front, the amber H behind and lower, the name underneath. What changes is the cut of the letters and the finish. Say which one, for example "2c-B".</p>
+<div class="grid" id="g"></div>
+<script>
+const V = [
+ { id: "A", n: "Fine", d: "Lighter, finer capitals with more contrast between thick and thin. The H is a soft brushed gold instead of flat amber. Hairlines either side of the name.", font: "Cormorant Garamond", wt: 300, capK: 0.635, dx: 0.56, dy: 0.42, hs: 1, h: "gold", name: "rules", nf: "Cormorant Garamond", nw: 400, ns: 17, sp: 11, sw: 8 },
+ { id: "B", n: "Outline", d: "The R is solid, the H is only a gold hairline outline, so the two read as light and shadow. The most jewellery-like of the four.", font: "Cinzel", wt: 400, capK: 0.7, dx: 0.5, dy: 0.42, hs: 1, h: "line", name: "plain", nf: "Cinzel", nw: 400, ns: 13, sp: 12, sw: 9 },
+ { id: "C", n: "Couture", d: "Sharp fashion-magazine capitals with hair-thin serifs. A larger R with a smaller gold H tucked under its bowl. Dressier and a little more daring.", font: "Bodoni Moda", wt: 400, capK: 0.7, dx: 0.6, dy: 0.5, hs: 0.72, h: "gold", name: "plain", nf: "Bodoni Moda", nw: 400, ns: 13, sp: 12, sw: 7 },
+ { id: "D", n: "Engraved", d: "Calm, even Roman capitals as cut into stone, a gold H, a single thin gold line above the name. The most timeless; nearest to an old watch house.", font: "Marcellus", wt: 400, capK: 0.7, dx: 0.54, dy: 0.42, hs: 1, h: "gold", name: "line", nf: "Marcellus", nw: 400, ns: 14, sp: 12, sw: 9 },
+];
+Promise.all(V.map(v => document.fonts.load(`${v.wt} 120px "${v.font}"`, "RH"))).then(() => {
+  const S = 130, cx = document.createElement("canvas").getContext("2d");
+  const mark = (v, f, g1, g2, bg, uid, withName) => {
+    cx.font = `${v.wt} ${S}px "${v.font}"`; const wR = cx.measureText("R").width; cx.font = `${v.wt} ${S * v.hs}px "${v.font}"`; const wH = cx.measureText("H").width;
+    const cap = S * v.capK, dx = wR * v.dx, dy = cap * v.dy, mw = dx + wH, mh = cap + dy, W = withName ? Math.max(mw + 40, 330) : mw + 24, ox = (W - mw) / 2, top = 14;
+    const hFill = v.h === "line" ? `fill="none" stroke="url(#g${uid})" stroke-width="1.5"` : `fill="url(#g${uid})"`;
+    let s = `<defs><linearGradient id="g${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset=".55" stop-color="${g2}"/><stop offset="1" stop-color="${g1}"/></linearGradient></defs>`;
+    s += `<text x="${ox + dx}" y="${top + cap + dy}" font-family="${v.font}" font-weight="${v.wt}" font-size="${S * v.hs}" ${hFill}>H</text>`;
+    s += `<text x="${ox}" y="${top + cap}" font-family="${v.font}" font-weight="${v.wt}" font-size="${S}" fill="${f}" stroke="${bg}" stroke-width="${v.sw}" paint-order="stroke" stroke-linejoin="round">R</text>`;
+    let H = top + mh + 14;
+    if (withName) {
+      const ny = top + mh + 58;
+      if (v.name === "line") s += `<rect x="${W / 2 - 22}" y="${ny - 34}" width="44" height="1.2" fill="${g2}"/>`;
+      s += `<text x="${W / 2 + v.sp / 2}" y="${ny}" text-anchor="middle" font-family="${v.nf}" font-weight="${v.nw}" font-size="${v.ns}" letter-spacing="${v.sp}" fill="${f}">RARE HOURS</text>`;
+      if (v.name === "rules") { cx.font = `${v.nw} ${v.ns}px "${v.nf}"`; const tw = cx.measureText("RARE HOURS").width + v.sp * 10, e = 14; s += `<rect x="${W / 2 - tw / 2 - e - 34}" y="${ny - 6}" width="34" height="1" fill="${g2}"/><rect x="${W / 2 + tw / 2 + e}" y="${ny - 6}" width="34" height="1" fill="${g2}"/>`; }
+      H = ny + 16;
+    }
+    return { W, H, s };
+  };
+  const svg = (m, h) => `<svg height="${h}" width="${Math.round(h * m.W / m.H)}" viewBox="0 0 ${m.W} ${m.H}">${m.s}</svg>`;
+  document.getElementById("g").innerHTML = V.map(v => `<div class="c"><div class="big">${svg(mark(v, "#ece8e0", "#f1d6a8", "#c4935a", "#0c0c0b", v.id + 1, true), 290)}</div>
+   <div class="row"><div class="light">${svg(mark(v, "#0b0b0a", "#b98a48", "#96682c", "#ece8e0", v.id + 2, true), 76)}</div><div class="av">${svg(mark(v, "#ece8e0", "#f1d6a8", "#c4935a", "#000", v.id + 3, false), 44)}</div></div>
+   <div class="txt"><b>2c-${v.id}. ${v.n}</b><span>${v.d}</span></div></div>`).join("");
+  document.body.dataset.ready = "1";
+});
+</script></body></html>
