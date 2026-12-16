@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { RailItem } from "@/lib/pieces";
+import { track } from "./Track";
 
 const euro = (c: number) => new Intl.NumberFormat("en-NL", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
 
@@ -147,7 +148,7 @@ export default function SpinViewer({ main, rail, nextDoor, onClose }: { main: Ra
           <p>Wear it with</p>
           <ul>
             {[main, ...rail].map((r) => (
-              <li key={r.slug}><button aria-pressed={r.slug === cur.slug} onClick={() => setCur(r)} title={r.name}><img src={r.image} alt={r.name} /></button></li>
+              <li key={r.slug}><button aria-pressed={r.slug === cur.slug} onClick={() => { setCur(r); if (r.slug !== main.slug) track("rail_tap", r.slug); }} title={r.name}><img src={r.image} alt={r.name} /></button></li>
             ))}
           </ul>
         </div>

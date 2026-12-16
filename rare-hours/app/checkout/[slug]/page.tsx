@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Track from "@/components/Track";
 import { notFound, redirect } from "next/navigation";
 import { getPiece } from "@/lib/pieces";
 import { startCheckout } from "@/lib/checkout";
@@ -22,6 +23,7 @@ export default async function Checkout({ params, searchParams }: { params: Promi
   const p = data.piece, total = p.price_cents + SHOP.shippingChargeCents;
   return (
     <main className="page">
+      <Track name="checkout_view" slug={slug} />
       <h1>{p.name}</h1>
       {e && <p className="err" role="alert">{e}</p>}
       {data.availability !== "open" && !e ? <p>This piece cannot be bought right now. <Link href={`/piece/${slug}`}>Back to the piece</Link></p> : (

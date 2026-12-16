@@ -160,3 +160,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .admin .rowf { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .admin .rowf > div { flex: 1; min-width: 130px; }
 @media (max-width: 640px) { .admin .grid { grid-template-columns: 1fr; } }
+
+/* Conversion details: the buy bar, the facts under Buy, the quiet way past the film */
+.buybar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom)) 20px; background: var(--ink); border-top: 1px solid var(--line); transform: translateY(105%); transition: transform .28s ease; }
+.buybar.on { transform: none; }
+.buybar b { font: 400 19px/1 var(--serif); margin-right: 8px; }
+.buybar a { background: var(--paper); color: var(--ink); text-decoration: none; padding: 12px 30px; font-size: 15px; }
+.assure { margin-top: 14px; font-size: 13px; color: var(--quiet); }
+.assure span { display: block; }
+.skip { position: absolute; right: 20px; bottom: max(40px, env(safe-area-inset-bottom)); font-size: 13px; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+.cap { right: 130px; }
+.still-here { margin-top: 26px; }
+.still-here a { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; }
+.still-here img { width: 48px; height: 60px; object-fit: cover; background: var(--backdrop); }
+.still-here span:last-child { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .buybar { transition: none; } }
+@media (min-width: 900px) { .buybar { display: none; } }

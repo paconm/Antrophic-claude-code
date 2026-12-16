@@ -4,7 +4,7 @@ import { FILM_FRAMES, SCENES } from "@/lib/film";
 
 // The home film. Native scrolling moves through a tall section; the scroll position picks the frame.
 // No scroll-jacking: the page scrolls exactly as the browser wants, the canvas only follows.
-export default function Film() {
+export default function Film({ skip }: { skip: { href: string; label: string } }) {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState(0);
@@ -75,6 +75,7 @@ export default function Film() {
       <div className="film-stage">
         <canvas ref={canvas} aria-hidden="true" />
         <p className={`cap${shown ? "" : " out"}`} aria-live="polite"><span>{c[0]}</span><span>{c[1]}</span></p>
+        <a className="skip" href={skip.href}>{skip.label}</a>
       </div>
     </section>
   );

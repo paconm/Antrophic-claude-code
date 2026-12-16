@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Track from "@/components/Track";
 import { listPieces, publicSpin } from "@/lib/pieces";
 import { availability, dropOf } from "@/lib/drops";
 import { doorTime, euro } from "@/lib/config";
@@ -9,6 +10,7 @@ export default async function DropPage() {
     : state.next ? `Doors open ${doorTime(state.next.opens_at)}. Until then you can look, not buy.` : "The doors are closed. The next drop has no date yet.";
   return (
     <main>
+      <Track name="drop_view" />
       <div className="drop-head"><h1>The pieces</h1><p>{head}</p></div>
       <div className="pieces">
         {pieces.map((p) => {

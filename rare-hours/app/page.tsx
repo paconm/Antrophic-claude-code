@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Film from "@/components/Film";
 import HoldForm from "@/components/HoldForm";
+import Track from "@/components/Track";
 import { SCENES } from "@/lib/film";
 import { dropState } from "@/lib/drops";
 import { doorTime } from "@/lib/config";
@@ -9,7 +10,9 @@ export default async function Home() {
   const { current, next } = await dropState();
   return (
     <main>
-      <Film />
+      <link rel="preload" as="image" href="/film/m/001.webp" media="(max-width: 799px)" />
+      <Film skip={current ? { href: "/drop", label: "Enter the drop" } : { href: "#doors", label: "Hold my spot" }} />
+      <Track name="home_view" />
       {/* Shown instead of the film when the visitor asks for reduced motion. */}
       <div className="stills">
         {SCENES.map((s) => {
@@ -25,7 +28,7 @@ export default async function Home() {
           );
         })}
       </div>
-      <section className="doors">
+      <section className="doors" id="doors">
         {current ? (
           <>
             <h2>The doors are open.</h2>

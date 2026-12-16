@@ -2,11 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import { siteUrl } from "@/lib/config";
 
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  openGraph: { siteName: "Rare Hours", type: "website" },
   title: "Rare Hours",
   description: "Checked second-hand designer pieces, sold in short timed drops. Each piece exists once.",
 };

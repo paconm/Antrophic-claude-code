@@ -3,7 +3,21 @@ import { notFound } from "next/navigation";
 import PieceStage from "@/components/PieceStage";
 import HoldForm from "@/components/HoldForm";
 import { getPiece, publicSpin, type RailItem } from "@/lib/pieces";
-import { SHOP, doorTime, euro } from "@/lib/config";
+import BuyBar from "@/components/BuyBar";
+import Track from "@/components/Track";
+import type { Metadata } from "next";
+import { SHOP, doorTime, euro, siteUrl } from "@/lib/config";
+
+// Link previews in TikTok, Instagram and WhatsApp: the piece's own photo, name, size and price.
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const data = await getPiece((await params).slug);
+  if (!data) return {};
+  const p = data.piece, img = publicSpin(p)?.poster ?? p.photos[0];
+  const title = `${p.name}, size ${p.size} · Rare Hours`;
+  const description = data.availability === "sold" ? "Sold. Each piece exists once." : `${p.brand}, ${p.grade.toLowerCase()} condition, ${euro(p.price_cents)}. One piece, checked by us.`;
+  const image = img ? (img.startsWith("http") ? img : siteUrl() + img) : undefined;
+  return { title, description, openGraph: { title, description, type: "website", images: image ? [image] : [] }, twitter: { card: "summary_large_image", title, description, images: image ? [image] : [] } };
+}
 
 export default async function PiecePage({ params }: { params: Promise<{ slug: string }> }) {
   const data = await getPiece((await params).slug);
@@ -20,12 +34,26 @@ export default async function PiecePage({ params }: { params: Promise<{ slug: st
         sub={`${a === "sold" ? "Sold · " : ""}${p.brand} · size ${p.size}${p.photos.length > 1 ? ` · ${p.photos.length} photos, swipe` : ""}`} />
       <section className="facts">
         <p className="price">{a === "sold" ? "Sold" : euro(p.price_cents)}</p>
-        {a === "open" && <Link className="buy" href={`/checkout/${p.slug}`}>Buy</Link>}
+        {a === "open" && <Link id="buy-main" className="buy" href={`/checkout/${p.slug}`}>Buy</Link>}
         {a === "sold" && <p className="state quiet">This piece existed once. It went for {euro(p.price_cents)}.</p>}
         {a === "held" && <p className="state">Someone is paying for this piece right now. If they don&apos;t finish, it comes back within {SHOP.checkoutHoldMinutes} minutes.</p>}
         {a === "future" && drop && <><p className="state">Doors open {doorTime(drop.opens_at)}, Amsterdam time.</p><HoldForm slug={p.slug} label="Tell me when it drops" button="Tell me" /></>}
         {a === "closed" && <p className="state">The doors are closed.{nextDoor ? ` They open again ${nextDoor}.` : ""}</p>}
-        {a === "open" && <p className="state quiet">One piece. Shipping in the Netherlands {euro(SHOP.shippingChargeCents)}.</p>}
+        {a === "open" && (
+          <p className="assure">
+            <span>One piece. When you start paying it is held for you for {SHOP.checkoutHoldMinutes} minutes.</span>
+            <span>iDEAL, card or Apple Pay. Shipping in the Netherlands {euro(SHOP.shippingChargeCents)}.</span>
+            <span>Checked by us before it ships. <Link href="/legal/returns">Returns</Link></span>
+          </p>
+        )}
+        {(a === "sold" || a === "held") && rail.some((r) => r.availability === "open") && (
+          <div className="still-here">
+            <p className="quiet">Still here</p>
+            {rail.filter((r) => r.availability === "open").slice(0, 3).map((r) => (
+              <Link key={r.slug} href={`/piece/${r.slug}`}><img src={r.image} alt="" loading="lazy" /><span>{r.name}, {r.size}</span><span>{euro(r.priceCents)}</span></Link>
+            ))}
+          </div>
+        )}
 
         <h2>Size</h2>
         <dl><dt>Tagged size</dt><dd>{p.size}</dd>{p.measurements.map((m) => <div key={m.label} style={{ display: "contents" }}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>
@@ -42,6 +70,14 @@ export default async function PiecePage({ params }: { params: Promise<{ slug: st
 
         {!spin && report && !report.ok && <p className="quiet" style={{ marginTop: 28 }}>No 360 view for this piece: {report.usable} angles photographed.</p>}
       </section>
+      {a === "open" && <BuyBar href={`/checkout/${p.slug}`} name={p.name} price={euro(p.price_cents)} />}
+      <Track name="piece_view" slug={p.slug} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "Product", name: p.name, brand: p.brand || undefined, color: p.colour || undefined, size: p.size || undefined,
+        image: p.photos.map((u) => (u.startsWith("http") ? u : siteUrl() + u)), itemCondition: "https://schema.org/UsedCondition",
+        offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${siteUrl()}/piece/${p.slug}`,
+          availability: a === "sold" ? "https://schema.org/SoldOut" : a === "open" ? "https://schema.org/InStock" : "https://schema.org/PreOrder" },
+      }).replace(/</g, "\\u003c") }} />
     </main>
   );
 }

@@ -32,6 +32,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     q<{ kind: string; n: number; waiting: number }>("SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE notified_at IS NULL)::int AS waiting FROM holds GROUP BY kind"),
     q<{ id: number; recipient: string; subject: string; sent: boolean; created_at: Date }>("SELECT id, recipient, subject, sent, created_at FROM emails ORDER BY id DESC LIMIT 15"),
   ]);
+  const ev = await q<{ name: string; n: number }>("SELECT name, count(*)::int AS n FROM events WHERE at > now() - interval '14 days' GROUP BY name");
+  const n = (k: string) => ev.find((e) => e.name === k)?.n ?? 0;
+  const recent = orders.filter((o) => o.created_at.getTime() > Date.now() - 14 * 864e5);
+  const funnel: [string, number][] = [["Home visits", n("home_view")], ["Piece views", n("piece_view")], ["360 opened", n("spin_open")], ["Rail taps", n("rail_tap")],
+    ["Checkout opened", n("checkout_view")], ["Payment started", recent.length], ["Paid", recent.filter((o) => o.status === "paid").length]];
+  const byPiece = await q<{ slug: string; views: number; spins: number }>(
+    "SELECT slug, count(*) FILTER (WHERE name='piece_view')::int AS views, count(*) FILTER (WHERE name='spin_open')::int AS spins FROM events WHERE at > now() - interval '14 days' AND slug <> '' GROUP BY slug ORDER BY 2 DESC LIMIT 12");
   const paid = orders.filter((o) => o.status === "paid");
   const profit = (o: (typeof paid)[number]) => o.price_cents + o.shipping_charge_cents - o.buy_cost_cents - (o.fee_cents ?? 0) - (o.shipping_cost_cents ?? 0);
   return (
@@ -107,6 +114,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </table></div>
       )}
       {paid.some((o) => o.fee_cents === null || o.shipping_cost_cents === null) && <p className="quiet" style={{ marginTop: 8 }}><span className="bad">*</span> Fee or shipping cost not entered yet, so this profit is too high. VAT is not deducted here.</p>}
+
+      <h2 id="funnel">Funnel, last 14 days</h2>
+      <p className="quiet">Anonymous counts from this shop only: no cookies and no visitor tracking. Change one thing at a time and compare week to week; a handful of visits proves nothing.</p>
+      <div className="scroll"><table style={{ marginTop: 8, maxWidth: 520 }}><tbody>
+        {funnel.map(([label, v], i) => <tr key={label}><td>{label}</td><td className="num">{v}</td><td className="num quiet">{i > 0 && funnel[1][1] > 0 && i > 1 ? `${((v / funnel[1][1]) * 100).toFixed(1)}% of piece views` : ""}</td></tr>)}
+      </tbody></table></div>
+      {byPiece.length > 0 && <div className="scroll"><table style={{ marginTop: 14, maxWidth: 520 }}><thead><tr><th>Piece</th><th className="num">Views</th><th className="num">360 opened</th></tr></thead>
+        <tbody>{byPiece.map((b) => <tr key={b.slug}><td>{b.slug}</td><td className="num">{b.views}</td><td className="num">{b.spins}</td></tr>)}</tbody></table></div>}
 
       <h2 id="holds">Hold my spot</h2>
       <p>{holds.length === 0 ? "Nobody has signed up yet." : holds.map((h) => `${h.n} by ${h.kind} (${h.waiting} not told yet)`).join(", ") + "."} Phone numbers are stored only; reminders go by email.</p>
