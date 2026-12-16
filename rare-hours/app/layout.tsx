@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Atmosphere />
         <header className="top">
-          <Link href="/" aria-label="Rare Hours, home"><img src="/brand/monogram-one-colour-white.svg" alt="Rare Hours" width="34" height="30" /></Link>
+          <Link href="/" aria-label="Rare Hours, home"><img src="/brand/monogram-small-white.svg" alt="Rare Hours" width="34" height="30" /></Link>
           <Link href="/menu">Menu</Link>
         </header>
         {children}
