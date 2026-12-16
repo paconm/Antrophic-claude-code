@@ -11,15 +11,18 @@ A complete, ugly, playable round: join, drop onto grey hex tiles, tiles break, f
 - Ghost state with the two weak actions (small push, shake a tile) on long cooldowns.
 - Round loop: intermission, countdown, play, winner, back to intermission.
 - Bots: walk to standing tiles, avoid holes, jump one-tile gaps, wander toward players. Simple on purpose.
-- A grey test HUD only: lives, players left. Plain text. (See question 9 in `CORE_NUMBERS.md`.)
-- Whatever the owner decides for players who join mid-round (question 5).
+- A grey test HUD only: lives, players left. Plain text. 
+- Starter round for a first-time player; later joiners drop into the running round until the goo starts to rise.
+- The rising goo hazard.
 - A rig left in the scene as a ruler.
 
 ## Out of scope
 - Items, the spin, credit for griefs, points, saving, any art, sound or final UI.
 
 ## Done-check
-- [ ] A round runs start to finish with 6 test clients plus bots, and with fewer if the owner allows it (question 1), with no errors in the output.
+- [ ] A round runs start to finish with 1 player plus bots and with 6 test clients plus bots, with no errors in the output.
+- [ ] A new player is on the starter arena within 10 s of joining.
+- [ ] Two players camping on permanent tiles are flushed out by the goo; the round ends.
 - [ ] Measured with the test rig: a trench one row wide can be jumped at its widest point; a trench two rows wide cannot be jumped at its narrowest point. If either fails, the tile width changes before anything else is built.
 - [ ] Permanent tiles never break and are recognisable without colour.
 - [ ] The arena changes size between 12, 16, 20 and 25 participants.
@@ -30,6 +33,6 @@ A complete, ugly, playable round: join, drop onto grey hex tiles, tiles break, f
 - [ ] Stopped here and shown to the owner as a playtest. The next phase does not start before the owner says so.
 
 ## Open questions
-- Answers to questions 1 to 6 in `CORE_NUMBERS.md` are needed before this phase starts.
+- Answered on 16 December 2026; see "Owner decisions" in `CORE_NUMBERS.md`.
 - Do bots have joke names (original ones), and are they marked as bots to players?
 - How good should bots be: easy targets always, or a little smarter in fuller servers?

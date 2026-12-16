@@ -12,8 +12,8 @@ Status marks:
 
 | Number | Value | Status |
 | --- | --- | --- |
-| Walk speed | 16 studs/s (Roblox default) | proposed |
-| Jump height | 7.2 studs (Roblox default) | proposed |
+| Walk speed | 16 studs/s (Roblox default) | owner decision |
+| Jump height | 7.2 studs (Roblox default) | owner decision |
 | Gravity | 196.2 studs/s² (Roblox default) | proposed |
 | Time in the air for one jump | 0.54 s | calculated |
 | Flat jump distance at full speed | 8.7 studs | calculated |
@@ -68,16 +68,16 @@ Permanent sections (proposed):
 | --- | --- | --- |
 | Lives per player | 2 | spec |
 | Respawn place | the top layer (spec). Which tile: a random standing one; if the top layer is gone, the highest layer that still has tiles (proposed) | spec and proposed |
-| Respawn protection | 2 s: cannot be pushed or debuffed, and nothing in those 2 s counts toward grief credit | proposed (question 3) |
+| Respawn protection | 2 s: cannot be pushed or debuffed, and nothing in those 2 s counts toward grief credit | owner decision |
 | Winner | last living player | spec |
 | Target server size | 20 to 25 players (spec); server limit set to 25 (proposed) | spec and proposed |
 | Bots | fill to 12 when there are 6 to 11 players; fill to 16 when there are 12 to 15; none from 16 up | proposed, inside the spec's "about 12-16" |
-| Fewer than 6 real players | needs owner (question 1) | needs owner |
+| Fewer than 6 real players | bots fill the round to 12 | owner decision |
 | Intermission between rounds | 15 s | proposed |
 | Spin and pick 1 of 3 | 8 s, inside the intermission; auto-picks the middle card if the timer runs out | proposed |
 | Countdown on the arena | 3 s, tiles do not break yet | proposed |
-| Longest allowed round | needs owner (question 2) | needs owner |
-| Time from joining to first round for a new player | 10 s or less | spec; how this fits the timings above needs owner (question 5) |
+| Longest allowed round | set by the rising goo: starts at 75 s, 1 stud/s | owner decision; numbers proposed |
+| Time from joining to first round for a new player | 10 s or less | spec; done with a starter round against bots (owner decision) |
 
 ## 5. Ghosts
 
@@ -100,7 +100,7 @@ Permanent sections (proposed):
 | Nobody affected them | a self-fall: no credit, the kill feed still shows a joke line | proposed |
 | Points per grief | 1 | spec |
 | Points per win | 3 | spec |
-| Bot griefs | count for round points, never for global leaderboards | spec; what exactly "bot griefs" covers needs owner (question 4) |
+| Bot griefs | count for round points, never for global leaderboards | spec. Griefs on bots: round points and coins only (owner decision) |
 
 ## 7. Spin and pity
 
@@ -163,17 +163,25 @@ All proposed. The owner confirms them with the UI mockups in Phase 7; until then
 | Player input | the client sends "I used my item, aiming here"; the server decides the result (spec). The checks: cooldown, range, line of sight (proposed) | spec and proposed |
 | Saved data | DataStores; no unlock or rank progress from private servers or chaos rounds (spec). Session locking so two servers never write one player at once (proposed) | spec and proposed |
 
+## Owner decisions (16 December 2026)
+
+These answer the Phase 1 questions and now count as spec.
+
+1. Bots may fill a round for 1 to 5 real players.
+2. A rising hazard ends rounds that would never end. Proposed numbers: the goo starts to rise 75 s into the round at 1 stud per second (4 per second once only bots are alive). It swallows layers from the bottom, permanent tiles included, so every round ends within about 4 minutes.
+3. Respawn protection of 2 seconds is approved.
+4. Griefs a player makes on a bot count for round points and for coins. They do not count for rank, battle pass XP, pity or global leaderboards.
+5. A player's very first join starts a short starter round against bots on a small separate arena. After that, a player who joins mid-round drops into the running round with 2 lives. Proposed limit: dropping in closes once the goo starts to rise; later joiners wait in the lobby.
+6. Walk speed 16 and jump height 7.2 are confirmed.
+7. The Rojo layout is approved and is in the project (`default.project.json`, `src/`). Rojo itself is not installed anywhere yet.
+
 ## Open questions for the owner
 
-None of these is covered by the brief. Phase 1 cannot start before questions 1 to 6 are answered. Later phases list their own questions in their own files.
+Still open from Phase 0:
 
-1. **Fewer than 6 real players.** The brief says a round starts from 6, but also that a new player is in a round within 10 seconds and gets a first grief on a bot. In an empty server those two clash. Does "6" mean 6 real players, or may bots fill a round for 1 to 5 real players too? If bots may fill it, do those rounds count for unlocks and rank? The same question applies to private servers, which will often have fewer than 6.
-2. **Rounds that never end.** Permanent tiles cannot be destroyed, so two careful players could stand on them forever. Which stall-breaker do you want: a round timer followed by sudden death, a hazard that rises from below, or none?
-3. **Respawn protection.** I propose 2 seconds in which a respawned player cannot be pushed. Is that fine, or should respawning be dangerous?
-4. **What "bot griefs" covers.** I read "bot griefs count for round points, not for global leaderboards" as griefs made *by* bots. What about griefs a player makes *on* a bot: do they count for round points only, or also for rank points, battle pass XP, pity (+0.1% per grief) and global leaderboards? With 6 players and 6 bots, half of all griefs depend on this, and bots are easy to farm.
-5. **Joining in the middle of a round.** Intermission, spin and countdown already add up to more than 10 seconds, and a round may be running when someone joins. What happens to a player who joins mid-round? Options: (a) a brand-new player goes straight into a short starter round against bots, on a small separate arena, while the main round finishes; (b) latecomers drop into the running round with their 2 lives; (c) they watch as a ghost until the next round. I recommend (a) for a player's very first join and (b) after that, but it is your decision.
-6. **Movement numbers.** The brief says to fix speed and jump before sizing tiles. I propose Roblox defaults (speed 16, jump height 7.2). Do you confirm them, or do you want a faster, floatier feel?
-7. **Item levels.** A win gives +1 level below Epic. Is there a top level, and is the level lost when you lose a round or kept forever?
-8. **Pity details.** Does a win also count as a round played (+0.4% in total)? Does pity build in private servers and chaos rounds? Is there a ceiling?
-9. **Greybox screens before the mockups.** The brief says "before building any UI, show me 3 mockup directions", and also "greybox first". I read that as: plain grey text and buttons are allowed in Phases 1 to 6 so the game can be tested, and nothing designed is built before you choose a direction in Phase 7. Is that right?
-10. **Where this project lives.** These files sit in a `grief-wars/` folder inside The Seven Crowns repository, because that is the only repository this session can write to. Do you want a separate repository for GRIEF WARS?
+- **Rounds with fewer than 6 real players:** do they count for unlocks and rank, or only for round points and coins? (Needed in Phase 4.) The same goes for private servers.
+- **Item levels.** A win gives +1 level below Epic. Is there a top level, and is the level lost when you lose a round or kept forever?
+- **Pity details.** Does a win also count as a round played (+0.4% in total)? Does pity build in private servers and chaos rounds? Is there a ceiling?
+- **Greybox screens before the mockups.** I am building plain grey text and buttons in Phases 1 to 6 so the game can be tested, and nothing designed before you choose a direction in Phase 7. Say so if you read your brief differently.
+- **Where this project lives.** These files sit in a `grief-wars/` folder inside The Seven Crowns repository. Do you want a separate repository for GRIEF WARS?
+- **How Studio is connected.** Nothing can be playtested until a computer with Roblox Studio and Rojo is connected to the session.
