@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import Atmosphere from "@/components/Atmosphere";
 import { siteUrl } from "@/lib/config";
 
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-serif", display: "swap" });
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body>
+        <Atmosphere />
         <header className="top">
           <Link href="/">Rare Hours</Link>
           <Link href="/menu">Menu</Link>

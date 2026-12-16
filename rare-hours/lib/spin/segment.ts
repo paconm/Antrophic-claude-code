@@ -47,11 +47,15 @@ function borderStats(img: Raw) {
 function plainMask(img: Raw, bg: number[], spread: number): Uint8Array {
   const { w, h, rgb } = img, n = w * h;
   const t = Math.max(26, spread * 3);
-  const far = new Uint8Array(n);
+  const far = new Uint8Array(n), bgSum = bg[0] + bg[1] + bg[2] || 1;
   for (let p = 0; p < n; p++) {
     const i = p * 3;
     const d = Math.sqrt((rgb[i] - bg[0]) ** 2 + (rgb[i + 1] - bg[1]) ** 2 + (rgb[i + 2] - bg[2]) ** 2);
-    far[p] = d > t ? 1 : 0;
+    if (d <= t) continue;
+    // A soft shadow on the wall or floor is the wall's own colour, only darker. Garments differ in hue or are far darker.
+    const k = (rgb[i] + rgb[i + 1] + rgb[i + 2]) / bgSum;
+    if (k >= 0.6 && k <= 1.05 && Math.sqrt((rgb[i] - k * bg[0]) ** 2 + (rgb[i + 1] - k * bg[1]) ** 2 + (rgb[i + 2] - k * bg[2]) ** 2) < 14) continue;
+    far[p] = 1;
   }
   // Flood the background in from the edges; whatever it cannot reach is garment (keeps light details inside it).
   const seen = new Uint8Array(n); const stack: number[] = [];
@@ -89,31 +93,56 @@ async function modelMask(img: Raw, m: { ort: any; s: any }): Promise<Uint8Array>
   return a;
 }
 
-// Keeps only the largest connected blob so stray specks, hooks and shadows do not shift the centring.
+// Keeps only the garment: the largest blob, judged after shrinking the mask a little so that thin bridges
+// (a floor shadow touching the hem, a hanger hook, a cord) do not tie other things to it.
 function largestBlob(alpha: Uint8Array, w: number, h: number): void {
-  const n = w * h, label = new Int32Array(n); let best = 0, bestSize = 0, cur = 0;
-  const stack: number[] = [];
+  const n = w * h, r = Math.max(2, Math.round(Math.min(w, h) * 0.012));
+  const on = new Uint8Array(n); for (let p = 0; p < n; p++) on[p] = alpha[p] >= 128 ? 1 : 0;
+  // Separable box filter: with want=1 it erodes (all neighbours must be on), with want=0 it dilates.
+  const box = (src: Uint8Array, erode: boolean, rad: number) => {
+    const tmp = new Uint8Array(n), out = new Uint8Array(n);
+    for (const [a, b, horizontal] of [[src, tmp, true], [tmp, out, false]] as const) {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let v = erode ? 1 : 0;
+        for (let d = -rad; d <= rad; d++) {
+          const xx = horizontal ? x + d : x, yy = horizontal ? y : y + d;
+          const s = xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : a[yy * w + xx];
+          if (erode ? !s : s) { v = erode ? 0 : 1; break; }
+        }
+        b[y * w + x] = v;
+      }
+    }
+    return out;
+  };
+  const core = box(on, true, r);
+  const label = new Int32Array(n); let best = 0, bestSize = 0, cur = 0; const stack: number[] = [];
   for (let s = 0; s < n; s++) {
-    if (alpha[s] < 128 || label[s]) continue;
+    if (!core[s] || label[s]) continue;
     cur++; let size = 0; label[s] = cur; stack.push(s);
     while (stack.length) {
       const p = stack.pop()!, x = p % w; size++;
-      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
-        if (q >= 0 && q < n && !label[q] && alpha[q] >= 128) { label[q] = cur; stack.push(q); }
-      }
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < n && !label[q] && core[q]) { label[q] = cur; stack.push(q); }
     }
     if (size > bestSize) { bestSize = size; best = cur; }
   }
-  for (let p = 0; p < n; p++) if (label[p] !== best) alpha[p] = 0;
+  if (!best) return; // nothing survives shrinking: leave the mask as it is
+  const keep = new Uint8Array(n); for (let p = 0; p < n; p++) keep[p] = label[p] === best ? 1 : 0;
+  const grown = box(keep, false, r + 1);
+  for (let p = 0; p < n; p++) if (!grown[p] || !on[p]) alpha[p] = 0;
 }
 
 export async function segment(img: Raw): Promise<Mask> {
   const { bg, spread } = borderStats(img);
   let method: Mask["method"] = "plain-background";
   let alpha: Uint8Array;
-  const m = spread < 22 ? null : await model();
-  if (m) { alpha = await modelMask(img, m); method = "model"; }
-  else alpha = plainMask(img, bg, spread);
+  // A fairly even wall (soft gradients and floor shadows included) is handled by colour alone, which follows the
+  // garment's real edge. The outline model is for busy backgrounds; its masks are looser.
+  const m = spread < 40 ? null : await model();
+  if (m) {
+    alpha = await modelMask(img, m); method = "model";
+    // Where the background is still roughly one tone, drop anything the model kept that is really just wall.
+    if (spread < 70) { const plain = plainMask(img, bg, spread); for (let p = 0; p < alpha.length; p++) if (!plain[p]) alpha[p] = 0; }
+  } else alpha = plainMask(img, bg, spread);
   largestBlob(alpha, img.w, img.h);
   return { w: img.w, h: img.h, alpha, method };
 }

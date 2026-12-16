@@ -8,18 +8,22 @@ const spin = (slug: string, n: number) => ({
   poster: `/seed/${slug}/spin/poster.webp`, approved: true,
 });
 const stills = (slug: string, n: number) => Array.from({ length: n }, (_, i) => `/seed/${slug}/still-${String(i + 1).padStart(2, "0")}.webp`);
+// The example clip changes its lighting halfway, so only part of the turn passed the pipeline checks.
+const PUFFER_FRAMES = 17;
 const checks = ["Placeholder: label checked", "Placeholder: product code verified", "Placeholder: badge and stitching inspected"];
 const jacketMeasures = [{ label: "Chest (pit to pit)", value: "56 cm" }, { label: "Length (back)", value: "68 cm" }, { label: "Sleeve", value: "65 cm" }];
 
 export const SEED_PIECES = [
-  { slug: "test-jacket-01", name: "Test jacket 01", category: "jacket", colour: "black", season: "winter", style: "technical", size: "M",
-    price: 42000, cost: 21000, drop: 1, status: "available", grade: "Excellent", measurements: jacketMeasures,
-    photos: ["/seed/test-jacket-01/spin/poster.webp"], spin: spin("test-jacket-01", 24),
-    flaws: [{ name: "Placeholder flaw: light mark on left cuff", url: "/seed/flaw-01.webp" }] },
-  { slug: "test-jacket-02", name: "Test jacket 02", category: "jacket", colour: "navy", season: "autumn", style: "workwear", size: "L",
+  // Jackets 01 and 02 use AI-generated example footage (see example-footage/ and the README), cut into frames and
+  // run through the real 360 pipeline. They are not real items. Delete them before the shop goes live.
+  { slug: "test-jacket-01", name: "Example overshirt", category: "jacket", colour: "navy", season: "autumn", style: "workwear", size: "L",
     price: 28000, cost: 12000, drop: 1, status: "available", grade: "Very good", measurements: jacketMeasures,
-    photos: ["/seed/test-jacket-02/spin/poster.webp"], spin: spin("test-jacket-02", 24),
+    photos: ["/seed/test-jacket-01/spin/poster.webp", "/seed/test-jacket-01/spin/07.webp", "/seed/test-jacket-01/spin/13.webp", "/seed/test-jacket-01/spin/19.webp"], spin: spin("test-jacket-01", 24),
     flaws: [{ name: "Placeholder flaw: small pull on hem", url: "/seed/flaw-02.webp" }, { name: "Placeholder flaw: fading at collar", url: "/seed/flaw-03.webp" }] },
+  { slug: "test-jacket-02", name: "Example puffer", category: "jacket", colour: "black", season: "winter", style: "technical", size: "M",
+    price: 42000, cost: 21000, drop: 1, status: "available", grade: "Excellent", measurements: jacketMeasures,
+    photos: ["/seed/test-jacket-02/spin/poster.webp", "/seed/test-jacket-02/spin/09.webp", "/seed/test-jacket-02/spin/16.webp"], spin: spin("test-jacket-02", PUFFER_FRAMES),
+    flaws: [{ name: "Placeholder flaw: light mark on left cuff", url: "/seed/flaw-01.webp" }] },
   { slug: "test-jacket-03", name: "Test jacket 03", category: "jacket", colour: "olive", season: "autumn", style: "military", size: "M",
     price: 19500, cost: 8000, drop: 1, status: "available", grade: "Good", measurements: jacketMeasures,
     photos: stills("test-jacket-03", 6), spin: null, flaws: [] }, // only 6 angles: shows the gallery fallback
@@ -54,7 +58,7 @@ export async function seedIfEmpty(run: Run): Promise<void> {
       `INSERT INTO products (slug,name,brand,category,colour,season,style,size,measurements,grade,description,checks,price_cents,buy_cost_cents,drop_id,status,photos,flaws,spin)
        VALUES ($1,$2,'Test',$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11::jsonb,$12,$13,$14,$15,$16::jsonb,$17::jsonb,$18::jsonb) ON CONFLICT (slug) DO NOTHING`,
       [p.slug, p.name, p.category, p.colour, p.season, p.style, p.size, JSON.stringify(p.measurements), p.grade,
-        "Placeholder piece for judging the layout. Replace with the real description.", JSON.stringify(checks), p.price, p.cost, p.drop, p.status,
+        p.slug === "test-jacket-01" || p.slug === "test-jacket-02" ? "Example piece. The pictures are AI-generated example footage to show the look of the shop; this is not a real item." : "Placeholder piece for judging the layout. Replace with the real description.", JSON.stringify(checks), p.price, p.cost, p.drop, p.status,
         JSON.stringify(p.photos), JSON.stringify(p.flaws), p.spin ? JSON.stringify(p.spin) : null],
     );
   }

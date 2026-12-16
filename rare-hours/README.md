@@ -30,6 +30,7 @@ All settings are listed in `.env.example`. Keys are only ever read from the envi
 | --- | --- |
 | "Wear it with" rules (edit to tune) | `lib/matching-rules.ts` (`npm run test:rules` checks them) |
 | Shop settings: shipping price, checkout hold, minimum spin angles | `lib/config.ts` |
+| Background (haze and lamp shader) | `components/Atmosphere.tsx` |
 | Home film scenes and captions | `lib/film.ts`, frames in `public/film/m` and `public/film/d` |
 | 360 pipeline: sort, cut out, centre, even light, export | `lib/spin/pipeline.ts`, `lib/spin/segment.ts` |
 | Background job runner | `lib/jobs.ts` (started after upload; daily cron as backup) |
@@ -38,11 +39,18 @@ All settings are listed in `.env.example`. Keys are only ever read from the envi
 | Test pieces | `lib/seed.ts` |
 | Legal templates (empty, to fill in) | `app/legal/[page]/page.tsx` |
 
-## Placeholder images
+## Test images: what is real and what is not
 
-`/test-assets` was empty, so every image is a plain generated frame (`npm run placeholders`): the home film, three
-test jackets and five companion pieces. `placeholder-photos/` holds the fake source photos, which you can drop into
-the admin to try the 360 upload. Delete the test pieces in the admin once real stock is in.
+Nothing in the test shop is real stock. `/test-assets` was empty, so:
+
+- **Two example jackets and film scenes 3 to 6** come from two AI-generated clips of unbranded jackets
+  (`example-footage/`, made with vidIQ's MiniMax H3 video model on 2026-12-16). `npm run examples` cuts each clip
+  into 24 frames and runs them through the real 360 pipeline. They show the look only.
+- **Everything else** (film scenes 1, 2 and 7, the third jacket, trousers, knits, shoes, flaw close-ups) is a plain
+  generated frame from `npm run placeholders`. `placeholder-photos/` holds fake source photos for trying the upload.
+
+Before going live: delete every test piece in the admin and replace the film frames with your own shoot.
+The live shop must only show real photos of real stock; the pipeline never generates or fills in angles.
 
 ## Third-party model
 

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "placeholders": "tsx scripts/make-placeholders.ts",
+    "examples": "tsx scripts/make-examples.ts",
     "test:rules": "tsx scripts/test-rules.ts"
   },
   "engines": {
