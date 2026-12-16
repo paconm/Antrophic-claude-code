@@ -52,6 +52,7 @@ export default async function Home() {
           ? <HoldForm label={`Exclusive: ${offers.codePercent}% off one order for people on the list. Leave your email or phone.`} button="Get my code" />
           : <HoldForm label={current ? "Hold my spot for the next drop" : "Hold my spot"} />}
       </section>
+      <img className="footlogo" src="/brand/logo-on-dark.svg" alt="Rare Hours" width="230" height="140" loading="lazy" />
       <footer className="foot">
         <Link href="/drop">The pieces</Link><Link href="/legal/business">Business details</Link><Link href="/legal/terms">Terms</Link>
         <Link href="/legal/privacy">Privacy</Link><Link href="/legal/returns">Returns</Link>
