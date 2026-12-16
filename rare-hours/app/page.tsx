@@ -6,10 +6,13 @@ import { SCENES } from "@/lib/film";
 import { dropState } from "@/lib/drops";
 import { doorTime } from "@/lib/config";
 import { getOffers } from "@/lib/offers";
+import { getSocial, socialLinks } from "@/lib/social";
+import { siteUrl } from "@/lib/config";
 
 export default async function Home() {
   const { current, next } = await dropState();
   const offers = await getOffers();
+  const social = socialLinks(await getSocial());
   return (
     <main>
       <link rel="preload" as="image" href="/film/m/001.webp" media="(max-width: 799px)" />
@@ -54,9 +57,10 @@ export default async function Home() {
       </section>
       <img className="footlogo" src="/brand/logo-on-dark.svg" alt="Rare Hours" width="230" height="140" loading="lazy" />
       <footer className="foot">
-        <Link href="/drop">The pieces</Link><Link href="/legal/business">Business details</Link><Link href="/legal/terms">Terms</Link>
+        <Link href="/drop">The pieces</Link>{social.map((l) => <a key={l.name} href={l.url} target="_blank" rel="me noopener">{l.name}</a>)}<Link href="/legal/business">Business details</Link><Link href="/legal/terms">Terms</Link>
         <Link href="/legal/privacy">Privacy</Link><Link href="/legal/returns">Returns</Link>
       </footer>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Rare Hours", url: siteUrl(), logo: `${siteUrl()}/brand/logo-on-dark.svg`, sameAs: social.map((l) => l.url) }).replace(/</g, "\\u003c") }} />
     </main>
   );
 }

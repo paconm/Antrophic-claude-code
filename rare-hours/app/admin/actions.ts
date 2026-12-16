@@ -7,6 +7,7 @@ import { fromInput } from "@/lib/time";
 import { sendDropReminders } from "@/lib/holds";
 import type { Product } from "@/lib/types";
 import { saveOffers } from "@/lib/offers";
+import { saveSocial } from "@/lib/social";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const cents = (v: string) => (v === "" ? null : Math.round(parseFloat(v.replace(",", ".")) * 100));
@@ -105,4 +106,11 @@ export async function saveOffersAction(f: FormData) {
   await saveOffers({ bundlePercent: pct("bundle"), codePercent: pct("percent"), code: s(f, "code").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20) });
   revalidatePath("/", "layout");
   redirect("/admin?msg=" + encodeURIComponent("Offers saved.") + "#offers");
+}
+
+export async function saveSocialAction(f: FormData) {
+  await requireAdmin();
+  await saveSocial({ instagram: s(f, "instagram"), tiktok: s(f, "tiktok") });
+  revalidatePath("/", "layout");
+  redirect("/admin?msg=" + encodeURIComponent("Handles saved. A handle that is not valid is left empty.") + "#social");
 }

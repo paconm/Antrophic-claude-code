@@ -6,8 +6,9 @@ import { doorTime, euro } from "@/lib/config";
 import { toInput } from "@/lib/time";
 import { mollieConfigured } from "@/lib/mollie";
 import type { Order, Product } from "@/lib/types";
-import { deleteDrop, loginAction, logoutAction, remindAction, saveDrop, saveOffersAction, saveOrderCosts } from "./actions";
+import { deleteDrop, loginAction, logoutAction, remindAction, saveDrop, saveOffersAction, saveSocialAction, saveOrderCosts } from "./actions";
 import { getOffers } from "@/lib/offers";
+import { getSocial } from "@/lib/social";
 import { orderTotal } from "@/lib/checkout";
 
 const eur = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2));
@@ -34,7 +35,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     q<{ kind: string; n: number; waiting: number }>("SELECT kind, count(*)::int AS n, count(*) FILTER (WHERE notified_at IS NULL)::int AS waiting FROM holds GROUP BY kind"),
     q<{ id: number; recipient: string; subject: string; sent: boolean; created_at: Date }>("SELECT id, recipient, subject, sent, created_at FROM emails ORDER BY id DESC LIMIT 15"),
   ]);
-  const offers = await getOffers();
+  const offers = await getOffers(), social = await getSocial();
+  const bySrc = await q<{ src: string; visits: number; checkouts: number }>("SELECT src, count(*) FILTER (WHERE name IN ('home_view','drop_view','piece_view'))::int AS visits, count(*) FILTER (WHERE name='checkout_view')::int AS checkouts FROM events WHERE at > now() - interval '14 days' GROUP BY src");
   const ev = await q<{ name: string; n: number }>("SELECT name, count(*)::int AS n FROM events WHERE at > now() - interval '14 days' GROUP BY name");
   const n = (k: string) => ev.find((e) => e.name === k)?.n ?? 0;
   const recent = orders.filter((o) => o.created_at.getTime() > Date.now() - 14 * 864e5);
@@ -96,6 +98,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <button>Save offers</button>
       </form>
 
+      <h2 id="social">TikTok and Instagram</h2>
+      <p className="quiet">Your handles, without the @. Once saved, the links appear in the menu and at the bottom of the home page. In your bios, use the shop link with <code>?utm_source=tiktok</code> or <code>?utm_source=instagram</code> at the end so the funnel below can tell them apart.</p>
+      <form action={saveSocialAction} className="rowf" style={{ marginTop: 10, maxWidth: 640 }}>
+        <div><label htmlFor="ig">Instagram handle</label><input id="ig" name="instagram" defaultValue={social.instagram} autoCapitalize="none" /></div>
+        <div><label htmlFor="tt">TikTok handle</label><input id="tt" name="tiktok" defaultValue={social.tiktok} autoCapitalize="none" /></div>
+        <button>Save handles</button>
+      </form>
+
       <h2 id="orders">Orders</h2>
       {orders.length === 0 ? <p className="quiet">No orders yet.</p> : (
         <div className="scroll"><table>
@@ -132,6 +142,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="scroll"><table style={{ marginTop: 8, maxWidth: 520 }}><tbody>
         {funnel.map(([label, v], i) => <tr key={label}><td>{label}</td><td className="num">{v}</td><td className="num quiet">{i > 0 && funnel[1][1] > 0 && i > 1 ? `${((v / funnel[1][1]) * 100).toFixed(1)}% of piece views` : ""}</td></tr>)}
       </tbody></table></div>
+      <div className="scroll"><table style={{ marginTop: 14, maxWidth: 520 }}><thead><tr><th>Came from</th><th className="num">Page views</th><th className="num">Checkout opened</th></tr></thead>
+        <tbody>{["tiktok", "instagram", ""].map((s) => { const r = bySrc.find((x) => x.src === s); return <tr key={s}><td>{s === "tiktok" ? "TikTok" : s === "instagram" ? "Instagram" : "Everything else"}</td><td className="num">{r?.visits ?? 0}</td><td className="num">{r?.checkouts ?? 0}</td></tr>; })}</tbody></table></div>
       {byPiece.length > 0 && <div className="scroll"><table style={{ marginTop: 14, maxWidth: 520 }}><thead><tr><th>Piece</th><th className="num">Views</th><th className="num">360 opened</th></tr></thead>
         <tbody>{byPiece.map((b) => <tr key={b.slug}><td>{b.slug}</td><td className="num">{b.views}</td><td className="num">{b.spins}</td></tr>)}</tbody></table></div>}
 
