@@ -61,7 +61,7 @@ Flow for every Robux purchase:
 - Player not in this server, profile not loaded (waits up to 20 s), or `Data.isSaved(player)` false: returns `NotProcessedYet`. Roblox asks again later, at the latest on the next join.
 - Purchase id already in `profile.store.receipts` (last 50 kept): nothing is given again; returns `PurchaseGranted`.
 - Unknown product id, or the grant fails: `NotProcessedYet`.
-- Otherwise the grant and the receipt id are written to the profile in one step with no waiting in between, the save is queued, a save is tried at once, then `PurchaseGranted`.
+- Otherwise the grant and the receipt id are written to the profile in one step with no waiting in between, and the profile is saved at once. `PurchaseGranted` is returned only when that save was really written; if it was not, Roblox is told "not yet" and asks again, and the stored receipt id stops a second grant.
 
 What each product gives:
 
@@ -73,7 +73,7 @@ What each product gives:
 
 The UI should offer "pick your item" whenever `store.tokens` has a token, so a slow parent-approval never looks like a lost purchase.
 
-Honest limit: `Data.save` does not report whether a save worked, so "saved" here means "save tried now and queued for the 90 s autosave". If Roblox DataStores fail and the server also crashes inside that window, a granted purchase could be lost. Closing this needs one small change in `Data.luau` (let `Data.save` return true/false) which was outside this task. **Owner/lead: please approve that change.**
+This was tightened after the first draft: `Data.save` now reports whether the write happened, and a purchase only counts as granted after a confirmed save.
 
 ## 4. The policy rule
 
