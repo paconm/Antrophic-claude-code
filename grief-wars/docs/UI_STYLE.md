@@ -12,7 +12,7 @@ A kid's sticker collection slapped on a school desk: chunky stickers with thick 
 | Paper | `#FFF8E7` | panel fill, text on dark |
 | Desk | `#2B2D52` | screen dimmer behind menus (70% opacity) |
 | Slime (accent) | `#7CE04A` | the one action on a screen, progress fill, "ready" |
-| Alert | `#FF3D7F` | only for: you were hit, last life, timer ending |
+| Alert | `#FF5A1F` | only for: you were hit, last life, timer ending |
 
 Rarity colours come from `Config.RarityColors` and are never used for anything else. Each rarity always shows its shape from `Config.RarityShapes` next to the colour.
 
