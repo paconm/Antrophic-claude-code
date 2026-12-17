@@ -45,11 +45,20 @@ local function template(): Profile
 		pass = { xp = 0, claimedFree = {}, claimedPaid = {}, paid = false, season = 0 },
 		pendingRewards = {}, -- messages shown on the next join (season rewards, raids)
 		-- daily
-		daily = { lastLogin = 0, streak = 0, lastSpin = 0, bountyDay = 0, bounties = {}, shopBlock = 0, shopBought = {} },
+		daily = { lastLogin = 0, streak = 0, loginClaimed = 0, lastSpin = 0, extraSpins = { day = 0, count = 0 }, bountyDay = 0, bounties = {}, shopBlock = 0, shopBought = {} },
 		-- garden
-		garden = { plots = {}, traps = {}, lastInbox = 0, watered = { day = 0, count = 0 }, gifted = { day = 0, to = {} }, raided = { day = 0, targets = {} } },
+		-- plots: ["1".."12"] = { seed, plantedAt, wateredBoost, stolen }; seeds/trapBag: [id] = count; raidLog: newest first
+		garden = { plots = {}, plotCount = 4, seeds = {}, trapBag = {}, traps = {}, lastInbox = 0, watered = { day = 0, count = 0 }, gifted = { day = 0, to = {} }, raided = { day = 0, count = 0, targets = {} }, raidLog = {}, raidsOff = false, raidsOnAt = 0 },
 		-- cosmetics
 		cosmetics = { owned = {}, equipped = {} },
+		-- store (Store.luau): handled Robux receipts (newest last), unspent item tokens,
+		-- Mega Capsules waiting to be opened, and how many capsules were opened so far
+		store = {
+			receipts = {},
+			tokens = { DirectLegendary = 0, DirectMythic = 0, DirectDivine = 0, PaidPass = 0 },
+			capsules = 0,
+			opened = { coin = 0, robux = 0 },
+		},
 		settings = { reducedEffects = false, music = true, sfx = true },
 	}
 end
@@ -161,19 +170,23 @@ function Data.load(player: Player): Profile
 	return final
 end
 
-function Data.save(player: Player, release: boolean?)
+-- Returns true only when the profile was really written.
+function Data.save(player: Player, release: boolean?): boolean
 	local profile = profiles[player]
 	if not profile or not store or not saved[player] then
-		return
+		return false
 	end
 	local dataStore = store
 	dirty[player] = nil
+	local written = false
 	local ok, problem = pcall(function()
 		dataStore:UpdateAsync(key(player.UserId), function(old: any)
 			local lock = typeof(old) == "table" and old.lock
 			if lock and lock.job ~= game.JobId and os.time() - (lock.at or 0) < LOCK_TIMEOUT then
+				written = false
 				return nil -- we lost the lock; never overwrite another server's data
 			end
+			written = true
 			profile.lock = if release then nil else { job = game.JobId, at = os.time() }
 			return profile
 		end)
@@ -182,6 +195,7 @@ function Data.save(player: Player, release: boolean?)
 		dirty[player] = true
 		warn("GRIEF WARS: saving data failed:", problem)
 	end
+	return ok and written
 end
 
 -- Marks the profile as changed and sends the new view to the player soon.
