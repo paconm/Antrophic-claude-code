@@ -307,7 +307,19 @@ function Daily.start()
 		local daily = profile.daily
 		local day = today()
 		local paid = "free"
-		if daily.lastSpin == day then
+		-- VIP gives one more free spin a day (the Store refuses this where paid random items are restricted).
+		local vipSpins = 0
+		local storeModule = script.Parent:FindFirstChild("Store")
+		if storeModule and storeModule:IsA("ModuleScript") then
+			local ok, extra = pcall(function()
+				return (require :: any)(storeModule).extraDailySpins(player)
+			end)
+			vipSpins = if ok and typeof(extra) == "number" then extra else 0
+		end
+		if daily.lastSpin == day and vipSpins > 0 and daily.vipSpin ~= day then
+			daily.vipSpin = day
+			paid = "vip"
+		elseif daily.lastSpin == day then
 			-- The free spin is used: an extra one costs a spin ticket or coins. Never Robux.
 			local pay = args.pay
 			if pay ~= "ticket" and pay ~= "coins" then
