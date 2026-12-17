@@ -241,7 +241,7 @@ local function closeScreen(instant: boolean?)
 	if instant or not screen then
 		finish()
 	else
-		Sfx.vary("ui_pop")
+		Sfx.vary("menu_close")
 		Ui.shrink(panel, finish)
 	end
 end
@@ -252,9 +252,10 @@ local closeButton, closeLabel = Ui.button({ Parent = panelFace, Name = "Close", 
 	end })
 Ui.Input.onChange(function()
 	-- The close prompt for the input in use (the button itself always works by tap or click).
-	local hint = Ui.Input.hint("ESC", "B")
+	-- Roblox keeps Esc for its own menu, so the key shown is Backspace (Esc stays bound in case it arrives).
+	local hint = Ui.Input.hint("BKSP", "B")
 	closeLabel.Text = if hint ~= "" then hint else "X"
-	closeLabel.TextSize = if hint == "ESC" then T.Text.Small else T.Text.Title
+	closeLabel.TextSize = if hint == "BKSP" then T.Text.Small else T.Text.Title
 end)
 
 local function load(entry: Entry): Screen?
@@ -304,7 +305,7 @@ openScreen = function(entry: Entry)
 		return
 	end
 	fitPanel()
-	Sfx.vary("ui_pop")
+	Sfx.vary("menu_open") -- the whoosh; its pop lands as the panel settles
 	Ui.pop(panel)
 	-- Gamepad: land on the screen's first button (the X when it has none yet).
 	Ui.Input.focus(closeButton)
@@ -419,8 +420,20 @@ end
 player:GetAttributeChangedSignal("GW_State"):Connect(starterHints)
 
 local greeted = false
+local knownRank, knownPassLevel = 0, 0
 Ui.onProfile(function(view)
 	refreshDots(view)
+	-- Rank or pass level went up since the last profile: the fanfare and one line (never a pop-up).
+	local rank = Kit.tbl(view.rank)
+	local rankIndex, passLevel = Kit.num(rank.index), Kit.num(view.passLevel)
+	if greeted and rankIndex > knownRank and knownRank > 0 then
+		Sfx.play("rank_up")
+		Ui.toast("Rank up! You are " .. Kit.str(rank.name, "a new rank") .. " now.")
+	elseif greeted and passLevel > knownPassLevel then
+		Sfx.play("rank_up")
+		Ui.toast("Pass level " .. tostring(passLevel) .. "! A prize is waiting in PASS.")
+	end
+	knownRank, knownPassLevel = rankIndex, passLevel
 	walletLabel.Text = string.format("Coins %s   Shards %s   Tickets %s", Kit.fmt(view.coins), Kit.fmt(Kit.tbl(view.shards).any), Kit.fmt(view.spinTickets))
 	if not greeted then
 		greeted = true

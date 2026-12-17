@@ -34,7 +34,6 @@ local Theme = {
 }
 
 -- DisplayOrder of every ScreenGui, in one place. Higher draws on top.
---   FxFlash is created by FxKit with the literal 4; keep the two in step.
 local Layers = {
 	FxFlash = 4, -- full-bleed colour flash (effects)
 	Blind = 5, -- the "screen off" sticker wall: under the HUD so the buttons stay visible

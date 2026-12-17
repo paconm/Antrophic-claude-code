@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 
 local Ui = require(script.Parent.Ui)
 local Kit = require(script.Parent.MenuKit)
+local Sfx = require(script.Parent.Sfx)
 
 local T = Ui.Theme
 local Screen = {}
@@ -63,6 +64,9 @@ function Screen.open(root: Frame)
 				local want = not value
 				Kit.call(button, "settings.set", { key = switch.key, value = want }, function(ok)
 					if ok and setters[switch.key] then
+						-- (The SOUND EFFECTS switch itself can be silent when switched on: the profile
+						-- that un-mutes the mix arrives a moment after this answer.)
+						Sfx.play(if want then "toggle_on" else "toggle_off")
 						setters[switch.key](want)
 					end
 				end)

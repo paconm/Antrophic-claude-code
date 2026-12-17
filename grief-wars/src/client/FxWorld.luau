@@ -33,7 +33,9 @@ local spinners: { [BasePart]: { base: CFrame, phase: number, spin: boolean } } =
 local spinnerCount = 0
 local roamers: { [BasePart]: { rim: Part?, area: Part?, drop: number } } = {}
 local bots: { [Model]: boolean } = {}
-local arenaBorn = 0
+-- When each arena folder now in the workspace appeared (more than one can exist: a starter round
+-- next to the main round). An arena that has left is not in here, and its parts get no effects.
+local born: { [Instance]: number } = {}
 
 local function badge(item: BasePart, rarity: string, lift: number)
 	local board = Instance.new("BillboardGui")
@@ -80,7 +82,7 @@ local function spin(item: BasePart, turning: boolean, base: CFrame?)
 	end)
 end
 
-local function dressPickup(item: BasePart, fresh: boolean)
+local function dressPickup(item: BasePart, fresh: boolean, arena: Instance)
 	local rarity = item:GetAttribute("Rarity")
 	if typeof(rarity) ~= "string" then
 		return
@@ -101,7 +103,7 @@ local function dressPickup(item: BasePart, fresh: boolean)
 		if glow then
 			glow:Destroy()
 		end
-		if arenaBorn == 0 or Kit.lod(item.Position) == 0 then
+		if born[arena] == nil or Kit.lod(item.Position) == 0 then
 			return
 		end
 		-- taken (or its tile fell): core, edge, particles in the rarity colour
@@ -168,7 +170,7 @@ local function dressTrap(item: BasePart, fresh: boolean)
 	end)
 end
 
-local function dressRoamer(item: BasePart, fresh: boolean)
+local function dressRoamer(item: BasePart, fresh: boolean, arena: Instance)
 	local look = Style.of(item:GetAttribute("Item"))
 	local radius: number = if typeof(look.effect.radius) == "number" then look.effect.radius else 4
 	local drop = radius * 0.75 - 0.15 -- the server keeps the ball this far above the floor
@@ -207,7 +209,7 @@ local function dressRoamer(item: BasePart, fresh: boolean)
 		if area then
 			area:Destroy()
 		end
-		if arenaBorn ~= 0 and Kit.lod(item.Position) == 2 then -- leaving: it pops, nothing is left behind
+		if born[arena] ~= nil and Kit.lod(item.Position) == 2 then -- leaving: it pops, nothing is left behind
 			Marks.poof(item.Position, look.tint, math.clamp(radius, 3, 7))
 			Kit.sparks(item.Position, look.tint, 10, 14, 0.6, 0.7, nil, -12)
 		end
@@ -233,7 +235,7 @@ local function dress(item: Instance, arena: Instance)
 	if not item:IsA("BasePart") then
 		return
 	end
-	local fresh = os.clock() - arenaBorn > 1 -- not part of the arena as it was built
+	local fresh = os.clock() - (born[arena] or 0) > 1 -- not part of the arena as it was built
 	if item.Name == "Tile" and item.Parent == arena then
 		Arena.watchTile(item)
 	elseif item.Name == "Coin" and item.Anchored then
@@ -246,18 +248,18 @@ local function dress(item: Instance, arena: Instance)
 				return
 			elseif item.Name == "Pickup" then
 				spin(item, true)
-				dressPickup(item, fresh)
+				dressPickup(item, fresh, arena)
 			elseif item.Name == "Trap" then
 				dressTrap(item, fresh)
 			else
-				dressRoamer(item, fresh)
+				dressRoamer(item, fresh, arena)
 			end
 		end)
 	end
 end
 
 local function watchArena(arena: Instance)
-	arenaBorn = os.clock()
+	born[arena] = os.clock()
 	for _, item in arena:GetDescendants() do
 		dress(item, arena)
 	end
@@ -265,12 +267,12 @@ local function watchArena(arena: Instance)
 		dress(item, arena)
 	end)
 	arena.ChildRemoved:Connect(function(child)
-		if arenaBorn ~= 0 and child.Name == "Tile" and child:IsA("BasePart") then
+		if born[arena] ~= nil and child.Name == "Tile" and child:IsA("BasePart") then
 			Arena.tileGone(child)
 		end
 	end)
 	gone(arena, function()
-		arenaBorn = 0 -- the round is over: 1,300 tiles leaving at once is not 1,300 effects
+		born[arena] = nil -- the round is over: 1,300 tiles leaving at once is not 1,300 effects
 	end)
 end
 

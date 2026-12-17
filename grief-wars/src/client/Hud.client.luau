@@ -248,6 +248,7 @@ local shownName, shownSecond, shownBanner = "", "", ""
 local shownGriefs, shownLives = 0, -1
 local wasReady = false
 local shownPhase: any, playSince = nil, 0
+local shownTick, shownMusic = -1, ""
 
 local function setCooldown(left: number, total: number, readyText: string): boolean
 	local ready = left <= 0
@@ -379,8 +380,26 @@ local function update()
 	-- Not vital during play: the chaos tag shows in the countdown and the first seconds, then tucks
 	-- away (the strip is shared with the debuff tags; in the lobby it belongs to the menu buttons).
 	if phase ~= shownPhase then
+		if shownPhase == "countdown" and phase == "play" and inRound then
+			-- GO: the timer sticker jumps as the round opens (tick, tick, tick, GO).
+			Sfx.play("countdown_go")
+			Sfx.play("round_start")
+			Ui.pop(timerHolder)
+		end
 		shownPhase = phase
 		playSince = os.clock()
+	end
+	-- 3, 2, 1: one tick per number, for the players who are about to drop in.
+	if phase == "countdown" and inRound and left ~= shownTick and left >= 1 and left <= 3 then
+		Sfx.play("countdown_tick")
+		Ui.pop(timerHolder)
+	end
+	shownTick = left
+	-- Music follows where you are (all three loops are optional; see docs/SOUNDS.md).
+	local music = if not inRound then "music_lobby" elseif phase == "play" and left <= 0 then "music_goo" else "music_round"
+	if music ~= shownMusic then
+		shownMusic = music
+		Sfx.music(music)
 	end
 	chaosHolder.Visible = chaosOn and inRound and (phase == "countdown" or os.clock() - playSince < 8)
 	if chaosOn then

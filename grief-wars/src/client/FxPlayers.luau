@@ -245,8 +245,10 @@ local function watch(player: Player)
 			local now = player:GetAttribute("GW_Lives")
 			if typeof(now) == "number" and typeof(lives) == "number" and now < lives and player:GetAttribute("GW_Phase") == "play" then
 				Kit.border(T.Alert, 0.3, 0.3) -- life lost: your screen only, no tint
+				task.delay(0.35, Sfx.play, "life_lost") -- 350 ms after you_fell, as the heart goes
 				if now == 1 then -- last life: two soft rings once you are back on your feet
 					task.delay(0.8, function()
+						Sfx.play("last_life")
 						local root = Kit.myRoot()
 						if root then
 							Kit.ring(root.Position - DOWN, T.Alert, 1, 5, 0.35)
@@ -292,7 +294,7 @@ end
 function People.win(name: any)
 	local character = Kit.character(name)
 	local root = rootOf(character)
-	Sfx.vary("round_win")
+	-- No sound here: Feed.client plays round_win (you) or round_end (everyone else) with the card.
 	if not character or not root then
 		return
 	end

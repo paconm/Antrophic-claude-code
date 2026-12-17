@@ -163,6 +163,7 @@ Config.Spin = {
 	PityPerWin = 0.3, -- spec
 	PickTime = 8,
 	StarterPickTime = 9,
+	RevealGrace = 3, -- the client's pick timer starts when the cards land; the opening takes up to 3 s
 	Cards = 3,
 }
 

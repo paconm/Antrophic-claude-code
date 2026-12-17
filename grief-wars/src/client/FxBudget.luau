@@ -71,9 +71,17 @@ function Budget.character(name: any): Model?
 			return other.Character
 		end
 	end
-	local arena = workspace:FindFirstChild("Arena")
-	local bot = arena and arena:FindFirstChild(name)
-	return if bot and bot:IsA("Model") then bot else nil
+	-- Bots live in their arena's folder, and more than one arena can exist (a starter round next
+	-- to the main round), so look in every folder named "Arena".
+	for _, arena in workspace:GetChildren() do
+		if arena.Name == "Arena" then
+			local bot = arena:FindFirstChild(name)
+			if bot and bot:IsA("Model") then
+				return bot
+			end
+		end
+	end
+	return nil
 end
 
 function Budget.isMe(name: any): boolean

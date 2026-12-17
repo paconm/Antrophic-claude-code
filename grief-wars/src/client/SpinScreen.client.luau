@@ -55,6 +55,7 @@ local DETAIL_ACTION = "GW_SpinDetailBack"
 local isOpen = false
 local picked = false
 local deadline = 0
+local pickSeconds = 8
 local openPhase: any = nil
 local shownRarity = ""
 local timerLabel: TextLabel? = nil
@@ -228,7 +229,10 @@ local function build(offer: { [string]: any })
 			end })
 		table.insert(cardButtons, button)
 		keyChoices[order] = { choice = choice, button = button }
-		Ui.pop(button, (order - 1) * 0.03 + 0.02)
+		-- Cards land one after the other (0.08 s apart: readable, and each slap is its own sound).
+		local landing = (order - 1) * 0.08 + 0.02
+		Ui.pop(button, landing)
+		task.delay(landing, Sfx.vary, "card_land")
 	end
 	for i, info in cards do
 		if typeof(info) == "table" and i <= 3 then
@@ -381,11 +385,15 @@ Ui.onRemote("Spin", function(offer)
 	Ui.toastHold = true
 	shownRarity = offer.rarity
 	openPhase = player:GetAttribute("GW_Phase")
-	deadline = os.clock() + (if typeof(offer.pickTime) == "number" then offer.pickTime else 8)
+	pickSeconds = if typeof(offer.pickTime) == "number" then offer.pickTime else 8
+	deadline = os.clock() + pickSeconds + 4 -- placeholder while the opening plays
 	gui.Visible = true
 	content.Visible = false
 	Reveal.play(fxLayer, offer.rarity, function()
 		if isOpen and shownRarity == offer.rarity then
+			-- The pick time starts when the cards land, not while the capsule is still wobbling
+			-- (the server allows for the opening: Config.Spin.RevealGrace).
+			deadline = os.clock() + pickSeconds
 			build(offer)
 			content.Visible = true
 		end

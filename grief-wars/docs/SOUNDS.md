@@ -286,11 +286,16 @@ Suggested order (the first ten make the biggest difference): `ui_tap_1`, `spin_s
 
 ## 5. Cues that exist but are not triggered yet
 
-These have a slot and mix settings in `Sfx.luau`, but no client script calls them yet. Pasting an id will not make them play until one line is added where the moment happens:
+After the integration pass 99 of the 103 cue families have a call site. Four do not, because nothing tells the client the moment happened:
 
-`menu_open`, `menu_close`, `tab_switch`, `toggle_on`, `toggle_off`, `error`, `purchase_ok`, `claim`, `rank_up`, `spin_step`, `mythic_inhale`, `card_land`, `capsule_reveal`, `tier_*` (through `Sfx.tier`), `throw`, `proj_miss`, `knock_hit`, `hook_pull`, `trap_arm`, `goose_*`, `pickup`, `tile_crack`, `tile_drop`, `tile_break`, `fall_whistle`, `fall_poof`, `life_lost`, `last_life`, `respawn`, `debuff_stun`, `debuff_slow`, `debuff_invert`, `debuff_freeze`, `debuff_walk`, `debuff_off`, `countdown_tick`, `countdown_go`, `round_start`, `goo_*`, `garden_*`, `music_*`.
+| Cue | What is missing |
+| --- | --- |
+| `fall_whistle` | the client only learns of a fall when it is over; needs a "started falling" check on the local character |
+| `goose_inhale`, `goose_honk`, `goose_step` | the server sends no event for the goose's honk or steps |
 
-Also not wired: the MUSIC switch. `UiData.luau` only passes the SOUND EFFECTS switch to `Sfx.setEnabled`. Replacing that line with `Sfx.applySettings(settings)` passes both.
+The MUSIC and SOUND EFFECTS settings both reach the sound module (`UiData.luau` calls `Sfx.applySettings`). The MUSIC row in `ScreenSettings.luau` is still commented out; switch it back on when the first music file has an id. `Hud.client` already picks `music_lobby`, `music_round` or `music_goo` by state.
+
+Where the menu sounds are decided: the two tables at the top of `MenuKit.luau` (action name to cue).
 
 ## 6. Log of sounds actually used
 

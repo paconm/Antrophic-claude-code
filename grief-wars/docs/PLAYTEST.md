@@ -42,7 +42,8 @@ Tick a box only after seeing it happen.
 
 ### Phase 4: spin, pity, unlocks
 - [ ] The spin shows the rarity, three cards and the real odds strip. All card text is readable.
-- [ ] You can pick in time (8 s; 9 s in the starter round). No pick: the middle card is taken.
+- [ ] You can pick in time (8 s; 9 s in the starter round). The timer starts when the cards have landed. No pick: the middle card is taken.
+- [ ] The capsule wobbles longer and climbs through more colours for a rarer result; it never shows a colour above what you get.
 - [ ] Win with a Common, Rare or Epic item: it shows under MY ITEMS as owned. A Common or Rare gains a level.
 - [ ] Lose: the kept item is gone.
 
@@ -79,6 +80,47 @@ Tick a box only after seeing it happen.
 - [ ] Use a brand-new account (or clear the saved data): join, spin, pick, starter round against bots, three hint toasts, first fall, round-end card, then "Joining the round in progress!".
 - [ ] Time it: from pressing Play to standing on the arena.
 
+### Integration pass: things only Studio can answer
+
+UI and HUD
+- [ ] Outlines are the same weight at every screen size (flag `STROKE_FOLLOWS_UISCALE` in the UI kit is a guess).
+- [ ] Scrolling lists are sharp and clip at their edge (flag `CLIP_WITH_CANVASGROUP` in `MenuKit.luau`).
+- [ ] The item and pickup buttons sit next to Roblox's real jump button on a phone, not on top of it.
+- [ ] Prompts follow the input in use: touch shows none, keyboard shows Q / E / 1 2 3 / R / BKSP, gamepad shows X / Y / B.
+- [ ] Backspace and gamepad B close the top pop-up first, then the screen. Note whether Esc does anything except open the Roblox menu.
+- [ ] A gamepad lands on CANCEL in a confirm, never on BUY.
+- [ ] At 568 x 320 every button can still be hit (known tight: 48 px targets are 41 real px).
+- [ ] Toasts never cover the spin cards; the winner banner and the kill feed never overlap.
+- [ ] Countdown: the timer pops on 3, 2, 1 and at the start.
+
+Effects
+- [ ] Goo: bright line and dark band sit on the goo's top, are round, and rise with it. The screen border only pulses when the goo is within one layer of you.
+- [ ] While a starter round runs beside the main round: pickups, traps and goo in the main arena still have their effects, and still do after the starter arena is removed.
+- [ ] Breaking tiles tilt and sink a little before they go; the coin and its gold plate move with the tile.
+- [ ] A hole is never hidden by the falling stand-in for longer than a blink.
+- [ ] Every telegraph is visible on a phone at low graphics and with REDUCED EFFECTS on.
+- [ ] Line breakers: the strip on the floor covers exactly the tiles that break.
+- [ ] Inverted controls, forced walk and blind work on touch, keyboard and gamepad (`Debuffs.client` uses an undocumented control hook; if it fails, the debuff does nothing).
+- [ ] On a win, your camera follows the winner for about 3 s and comes back. In Duos or Squads, note whether anyone gets the win effect (the winner text is "A + B", which matches no character).
+- [ ] Frame rate with 25 players and several items going off; watch for effects that stop appearing (pool cap 110 parts).
+
+Map
+- [ ] Walk off a tile corner next to a hole: does the 0.6-stud short collision feel fair? Does standing where three tiles meet hold?
+- [ ] Measure jumps again with `GW_Measure`.
+- [ ] New characters face the arena at the lobby spawn.
+- [ ] Choose the lighting technology by hand (ShadowMap, or Voxel for weak phones); haze does not wash out the landmarks.
+- [ ] No flicker on tile tops or on the lobby mark.
+- [ ] Cheese wedge, straw and butter are the right way round; the gate text is readable.
+- [ ] Frame rate and memory with the 25-player arena on a low-end phone profile; if it fails, try `Config.Theme.VisualSlabs = 0`.
+- [ ] Phone camera zoomed all the way out on the east rim: does the lobby get in the way?
+
+Sound (after the first ids are pasted into `Sfx.luau`; until then only check that nothing errors)
+- [ ] With all ids 0: no errors or warnings from `Sfx` in a full round and in every menu.
+- [ ] SOUND EFFECTS off silences everything except music; no sound sneaks through.
+- [ ] Each cue three ways: picture only, sound only, both together, on a phone at half volume.
+- [ ] The wind-up riser tops out on the landing for 0.8 s, 1.0 s and 1.2 s items.
+- [ ] Big tile breaks ripple instead of one loud stack; the mix never drops a "done to you" sound.
+
 ## 3. Numbers most likely to need tuning
 
 All in `src/shared/Config.luau` unless stated.
@@ -92,15 +134,15 @@ All in `src/shared/Config.luau` unless stated.
 | Goo start and speed | 75 s, 1 stud/s (4 when no real player is left) | Round length |
 | Fly check | about 2 s outside, or 14 studs above the top layer | A high knock may trip it |
 | Knock powers per rarity | see `docs/ITEMS.md` | Calculated, not felt |
-| Starter pick time | 9 s | Reading time for a new player |
+| Starter pick time | 9 s (+3 s `RevealGrace` for the opening) | Reading time for a new player |
 | Coins per round and all prices | see `docs/CORE_NUMBERS.md`, `GARDEN.md`, `STORE.md` | Economy has never been played |
 | Season start | 1 December 2026 (`Config.Season.Epoch`) | Must be set to the launch date |
 
 ## 4. Known not to exist yet
 
-- **Sound:** every sound id is 0. The game is silent. No music.
+- **Sound:** every sound id is 0. The game is silent. No music, and no MUSIC switch in settings yet. 99 of 103 cues are wired and will play as soon as an id is pasted; the goose and the falling whistle are not.
 - **Robux:** every game pass and product id is 0. Create them in the Creator Dashboard and fill the ids in `src/shared/StoreDefs.luau`. Do not create the Mega Capsule products before the other cosmetic kinds are built.
-- **Art:** the arena is a greybox (grey hex slabs, a flat lobby). No arena theme, no 3D models, no item models: items are coloured shapes and effects.
+- **Art:** arena 1 is themed ("Snack Stack") but built from plain parts: no meshes, no textures, no item models. Items are coloured shapes and effects.
 - **Bots:** they copy a default avatar; if that fails they are plain block figures. They may slide without a walk animation.
 - **Cosmetics:** only trails and the VIP tag are visible. Skins, grief effects, fall animations, emotes and hats are kept but cannot be worn.
 - **Battle-pass cosmetics** have generic names ("Season 1 Pass Trail").

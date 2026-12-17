@@ -58,6 +58,26 @@ Kit.shared, Kit.num, Kit.str, Kit.tbl = Text.shared, Text.num, Text.str, Text.tb
 Kit.fmt, Kit.percent, Kit.timeLeft, Kit.date = Text.fmt, Text.percent, Text.timeLeft, Text.date
 Kit.reward, Kit.textHeight, Kit.problem = Text.reward, Text.textHeight, Text.problem
 
+local Sfx = require(script.Parent.Sfx)
+
+-- Sounds that belong to a server answer, never to the button press (docs/SOUNDS.md): a purchase
+-- only rings once the server has confirmed it. Keyed by action; a function picks from the reply.
+local SOUND_ON_START: { [string]: string } = {
+	["garden.raid"] = "garden_raid_start", ["garden.revenge"] = "garden_raid_start",
+}
+local function raidSound(data: any): string
+	return if typeof(data) == "table" and data.caught == true then "garden_raid_caught" else "garden_raid_steal"
+end
+local SOUND_ON_OK: { [string]: any } = {
+	["shop.buy"] = "purchase_ok", ["cosmetic.buy"] = "purchase_ok", ["shards.exchange"] = "purchase_ok",
+	["store.redeem"] = "purchase_ok", ["garden.buyPlot"] = "purchase_ok",
+	["daily.claimLogin"] = "claim", ["daily.claimBounty"] = "claim", ["pass.claim"] = "claim", ["garden.gift"] = "claim",
+	["garden.plant"] = "garden_plant", ["garden.placeTrap"] = "garden_plant",
+	["garden.harvest"] = "garden_harvest", ["garden.harvestAll"] = "garden_harvest",
+	["garden.water"] = "garden_water", ["garden.raidPreview"] = "garden_visit",
+	["garden.raid"] = raidSound, ["garden.revenge"] = raidSound,
+}
+
 local CLIP_WITH_CANVASGROUP = true
 local BUSY_TIMEOUT = 20 -- a request that never answers must not lock the menu for good
 
@@ -114,6 +134,9 @@ function Kit.call(button: Instance?, action: string, args: Props?, done: ((ok: b
 	if button then
 		Kit.setEnabled(button, false)
 	end
+	if SOUND_ON_START[action] then
+		Sfx.vary(SOUND_ON_START[action])
+	end
 	task.spawn(function()
 		if delay and delay > 0 then
 			task.wait(delay)
@@ -127,7 +150,16 @@ function Kit.call(button: Instance?, action: string, args: Props?, done: ((ok: b
 		end
 		local good = called and ok == true
 		if not good then
+			Sfx.vary("error")
 			Ui.toast(Kit.problem(if called then data else nil))
+		else
+			local cue = SOUND_ON_OK[action]
+			if typeof(cue) == "function" then
+				cue = cue(data)
+			end
+			if typeof(cue) == "string" then
+				Sfx.vary(cue)
+			end
 		end
 		if done and mine == session then
 			local fine, problem = pcall(done, good, data)
@@ -373,6 +405,7 @@ function Kit.tabs(p: Props): (index: number) -> ()
 			Size = UDim2.fromOffset(p.Width or 130, 48), LayoutOrder = i, Tilt = if i % 2 == 0 then 1 else -1,
 			OnClick = function()
 				if current ~= i then
+					Sfx.vary("tab_switch")
 					pick(i)
 				end
 			end })

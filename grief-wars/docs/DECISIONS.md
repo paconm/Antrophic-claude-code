@@ -260,3 +260,18 @@ Left open:
 - The goo is drawn solid on the client with a bright top line and a dark band; the server part stays as it is.
 - The client tilts and sinks breaking tiles locally (4 degrees, 0.2 studs) until the server removes them; with reduced effects it does not.
 - Files: `Fx.client` (events), `FxStyle` (items), `FxWarn` (telegraphs, landings), `FxMarks` (emblems, marks, cards), `FxWorld` (pickups, traps, roamers), `FxArena` (tiles, goo), `FxPlayers` (debuffs, ghosts, respawn, win), `FxKit`, `FxBudget`, `FxScreen`. All under 450 lines.
+
+## Integration pass
+
+- Checked with a script, not by eye: 64 files, requires, cycles, module members, theme tokens, sound cue names, remotes, actions, attributes, workspace names, call arity (1,530 calls). Name-level mismatches found: 0. The four passes had kept to the contract file.
+- The real mismatches were in meaning, six of them, all fixed: (1) the effects read the goo as a box, but the map builds an upright cylinder, so the goo top was wrong by hundreds of studs and the border pulsed all round; (2) effects assumed one arena, but starter rounds run beside the main round, so a finished starter arena switched off pickup and trap effects in the main one; (3) bot lookup used the first Arena folder only; (4) losers heard the win sound and the round-end sound together; (5) only the SOUND EFFECTS switch reached the sound module; (6) the opening animation ate up to 3 s of the pick time.
+- No two scripts own the same thing: ScreenGui names, bound action names and camera properties are each written by one script. `Hud.client` and `HudCore.client` do not overlap.
+- Goo effects now follow the arena the local player is standing over; other arenas' goo is still drawn, without border or sound.
+- Sound: 99 of 103 cue families now have a call site (59 before). Menu action sounds are one table in `MenuKit.luau`, so a new action gets its sound by adding a row.
+- `Feed.client` owns the round-end sounds; `FxPlayers` owns the win picture only.
+- Countdown: a tick and a timer pop on 3, 2, 1; "go" and the round-start sound when play begins. Music slot follows state: lobby, round, goo rising.
+- Spin opening: the wobble is longer for higher rarities (3 swings plus 2 per tier), speeds up, and the capsule climbs through the rarity colours up to the real result, never past it. Cards land 0.08 s apart (was 0.03).
+- The pick timer starts when the cards have landed. The starter round's server deadline gets `Config.Spin.RevealGrace` (3 s) on top. Main rounds are unchanged (they resolve at intermission end).
+- A rank-up or pass level-up now gives a toast and a sound (not on the first profile after joining).
+- The close key shown for keyboards is Backspace: Roblox keeps Esc for its own menu.
+- Left as is, for the owner: no MUSIC row in settings until music exists; UI ink / paper / slime next to the pastel arena; three texts for one fall (world card, feed line, moment); eight lobby buttons with nothing to play while waiting up to 15 s.

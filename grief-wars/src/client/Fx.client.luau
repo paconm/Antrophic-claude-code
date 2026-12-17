@@ -346,7 +346,7 @@ function handlers.grief(data)
 	if lod == 0 then
 		return
 	end
-	local gooTop = World.gooTop()
+	local gooTop = World.gooTop(at) -- the goo of the arena they fell in
 	local splash = gooTop ~= nil and at.Y - gooTop < 8 -- went into the goo: a goo-coloured poof
 	local own = GOO
 	local body = victim and Kit.character(victim)

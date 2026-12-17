@@ -108,7 +108,8 @@ local function runStarter(player: Player)
 
 	local fine, trouble = pcall(function()
 	Spin.offer(player, Config.Spin.StarterPickTime, false)
-	local deadline = now() + Config.Spin.StarterPickTime
+	-- The pick time is counted from when the cards land on the player's screen.
+	local deadline = now() + Config.Spin.StarterPickTime + Config.Spin.RevealGrace
 	while now() < deadline and not Spin.hasPicked(player) and player.Parent do
 		task.wait(0.1)
 	end

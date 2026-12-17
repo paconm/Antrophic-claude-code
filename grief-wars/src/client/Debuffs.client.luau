@@ -249,6 +249,9 @@ RunService.Heartbeat:Connect(function()
 			if on then
 				Ui.pop(tagInfo.holder)
 				Sfx.vary("debuff_on")
+				if entry.kind ~= "blind" then -- blind has its own cue, played as the wall lands
+					task.delay(0.12, Sfx.play, "debuff_" .. entry.kind)
+				end
 			end
 		end
 	end

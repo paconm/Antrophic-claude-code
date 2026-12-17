@@ -35,7 +35,18 @@ local MAX_FALLING = 30
 local wobbling: { [BasePart]: boolean } = {}
 local wobbleCount, fixedCount, fallingCount = 0, 0, 0
 local burstWindow, burstsInWindow = 0, 0
-local goo: { part: BasePart, line: Part?, band: Part?, lastY: number, rising: boolean, nextBorder: number }? = nil
+type Goo = { part: BasePart, line: Part?, band: Part?, lastY: number, span: number, rising: boolean, nextBorder: number, stopLoop: (() -> ())? }
+-- One per arena in the workspace: the main round and a newcomer's starter round can run side by side.
+local goos: { [BasePart]: Goo } = {}
+
+-- The goo body is a Cylinder standing on its end (ArenaTheme.goo): its height is Size.X and its
+-- width Size.Y. Read both from the part's own axes, so a Block goo (the old greybox) works too.
+local function gooShape(part: BasePart): (number, number)
+	local cf, size = part.CFrame, part.Size
+	local height = math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z
+	local span = if math.abs(cf.RightVector.Y) > 0.7 then size.Y elseif math.abs(cf.UpVector.Y) > 0.7 then size.X else size.Y
+	return part.Position.Y + height / 2, span
+end
 
 local function near(a: Color3, b: Color3?): boolean
 	return b ~= nil and math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.03
@@ -98,7 +109,8 @@ local function wobbleTile(tile: BasePart)
 	end
 	local slabs: { [BasePart]: CFrame } = { [tile] = tile.CFrame }
 	for _, child in tile:GetChildren() do
-		if child:IsA("BasePart") and child.Name == "Tile" then
+		-- the visual slabs, and the gold plate of a coin tile (the coin itself bobs on its own)
+		if child:IsA("BasePart") and (child.Name == "Tile" or child.Name == "CoinMark") then
 			slabs[child] = child.CFrame
 		end
 	end
@@ -190,11 +202,13 @@ end
 
 function Arena.dressGoo(part: BasePart)
 	part.Transparency = 0 -- solid: big see-through surfaces are too heavy for phones and hide nothing useful
-	local span = part.Size.X
-	local top = part.Position.Y + part.Size.Y / 2
+	local top, span = gooShape(part)
 	local centre = Vector3.new(part.Position.X, top, part.Position.Z)
-	local line = Arena.fixed(Enum.PartType.Block, Vector3.new(span, 0.3, span), CFrame.new(centre + Vector3.new(0, 0.15, 0)), GOO:Lerp(WHITE, 0.55), 0)
-	local band = Arena.fixed(Enum.PartType.Block, Vector3.new(span + 0.4, 1, span + 0.4), CFrame.new(centre - Vector3.new(0, 0.6, 0)), GOO:Lerp(INK, 0.45), 0)
+	-- The server builds the bright lip ("GooTop", 4 studs wider than the body, 1.2 thick). We add
+	-- round discs to match it: a pale highlight on top (it flashes when the goo starts, and carries
+	-- the bubbles) and a dark band right under the lip. Square blocks would poke out of the cylinder.
+	local line = Arena.fixed(Enum.PartType.Cylinder, Vector3.new(0.3, span, span), CFrame.new(centre + Vector3.new(0, 0.2, 0)) * FLAT, GOO:Lerp(WHITE, 0.55), 0)
+	local band = Arena.fixed(Enum.PartType.Cylinder, Vector3.new(1, span + 4.4, span + 4.4), CFrame.new(centre - Vector3.new(0, 1.65, 0)) * FLAT, GOO:Lerp(INK, 0.45), 0)
 	if line then
 		local bubbles = Instance.new("ParticleEmitter") -- fat bubbles that swell and pop, 30 alive at most
 		bubbles.Name = "FxBubbles"
@@ -203,12 +217,16 @@ function Arena.dressGoo(part: BasePart)
 		bubbles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.85, 2.2), NumberSequenceKeypoint.new(1, 0) })
 		bubbles.Lifetime = NumberRange.new(1.6, 2.4)
 		bubbles.Speed = NumberRange.new(0.5, 1.5)
-		bubbles.EmissionDirection = Enum.NormalId.Top
+		bubbles.EmissionDirection = Enum.NormalId.Right -- the disc lies on its side: its +X axis points up
 		bubbles.Parent = line
 	end
-	goo = { part = part, line = line, band = band, lastY = top, rising = false, nextBorder = 0 }
+	goos[part] = { part = part, line = line, band = band, lastY = top, span = span, rising = false, nextBorder = 0 }
 	Arena.gone(part, function()
-		goo = nil
+		local state = goos[part]
+		if state and state.stopLoop then
+			state.stopLoop()
+		end
+		goos[part] = nil
 		if line then
 			line:Destroy()
 		end
@@ -218,42 +236,80 @@ function Arena.dressGoo(part: BasePart)
 	end)
 end
 
+-- The goo of the arena this device's player is standing in (over, or right next to), if any.
+local function myGoo(): Goo?
+	local root = Kit.myRoot()
+	if not root then
+		return nil
+	end
+	for part, state in goos do
+		local flat = Vector3.new(root.Position.X - part.Position.X, 0, root.Position.Z - part.Position.Z)
+		if flat.Magnitude < state.span / 2 + 8 then
+			return state
+		end
+	end
+	return nil
+end
+
 function Arena.stepGoo(t: number)
-	local state = goo
-	if not state then
+	if next(goos) == nil then
 		return
 	end
-	local part = state.part
-	local top = part.Position.Y + part.Size.Y / 2
-	if top ~= state.lastY then
-		state.lastY = top
-		local centre = Vector3.new(part.Position.X, top, part.Position.Z)
-		if state.line then
-			state.line.CFrame = CFrame.new(centre + Vector3.new(0, 0.15, 0))
-		end
-		if state.band then
-			state.band.CFrame = CFrame.new(centre - Vector3.new(0, 0.6, 0))
-		end
-		if not state.rising then -- the goo starts: one clear beat, no alarm
-			state.rising = true
-			Kit.border(GOO, 0.4, 1)
-			if state.line and Kit.quality() > 0 then
-				state.line.Color = WHITE
-				Ui.tween(state.line, 0.8, { Color = GOO:Lerp(WHITE, 0.55) })
+	local mine = myGoo()
+	local root = Kit.myRoot()
+	for part, state in goos do
+		local top = gooShape(part)
+		if math.abs(top - state.lastY) > 0.001 then
+			state.lastY = top
+			local centre = Vector3.new(part.Position.X, top, part.Position.Z)
+			if state.line then
+				state.line.CFrame = CFrame.new(centre + Vector3.new(0, 0.2, 0)) * FLAT
+			end
+			if state.band then
+				state.band.CFrame = CFrame.new(centre - Vector3.new(0, 1.65, 0)) * FLAT
+			end
+			if not state.rising then -- the goo starts: one clear beat, no alarm
+				state.rising = true
+				if state == mine then -- screen and sound only for the players of this arena
+					Sfx.play("goo_start")
+					Kit.border(GOO, 0.4, 1)
+				end
+				if state.line and Kit.quality() > 0 then
+					state.line.Color = WHITE
+					Ui.tween(state.line, 0.8, { Color = GOO:Lerp(WHITE, 0.55) })
+				end
 			end
 		end
-	end
-	local root = Kit.myRoot()
-	if state.rising and root and t > state.nextBorder and root.Position.Y - top < LAYER_GAP then
-		state.nextBorder = t + 1.2 -- within one layer of you: the border pulses
-		Kit.border(GOO, 0.35, 0.9)
+		local close = state == mine and state.rising and root ~= nil and root.Position.Y - top < LAYER_GAP
+		if close and t > state.nextBorder then
+			state.nextBorder = t + 1.2 -- within one layer of you: the border pulses
+			Kit.border(GOO, 0.35, 0.9)
+		end
+		-- The "glorp" bed: only while the goo is within one layer of you (no position: the goo is
+		-- everywhere under you, and a fixed 3D point would be left behind as it rises).
+		if close and not state.stopLoop then
+			state.stopLoop = Sfx.loop("goo_loop")
+		elseif not close and state.stopLoop then
+			state.stopLoop()
+			state.stopLoop = nil
+		end
 	end
 end
 
-Arena.gooTop = function(): number?
-	return if goo then goo.lastY else nil
+-- Top of the goo under a point (or under this device's player when no point is given).
+Arena.gooTop = function(at: Vector3?): number?
+	if at then
+		for part, state in goos do
+			local flat = Vector3.new(at.X - part.Position.X, 0, at.Z - part.Position.Z)
+			if flat.Magnitude < state.span / 2 + 8 then
+				return state.lastY
+			end
+		end
+		return nil
+	end
+	local mine = myGoo()
+	return if mine then mine.lastY else nil
 end
-
 
 function Arena.watchTile(tile: BasePart)
 	tile:GetPropertyChangedSignal("Color"):Connect(function()

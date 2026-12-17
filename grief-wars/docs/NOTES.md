@@ -36,3 +36,8 @@ Three lines per task: what went wrong, what worked, the rule for next time.
 - Went wrong: about 50 server findings and about 30 client findings, among them a way to get free currency, a double life loss and progress lost on a failed save. None of it has run in Roblox Studio, so more will show up in the first real run.
 - Worked: reviewers who did not write the code, had to give file, line and a concrete failure, and had to mark "unsure" where Roblox behaviour could not be confirmed.
 - Rule: review finds contract and logic mistakes, not feel or layout; the first Studio run is a test phase of its own, not a formality.
+
+## Integration pass (UI, effects, sound, map built in parallel)
+- Went wrong: names matched everywhere, shapes did not: the effects expected a box-shaped goo and one arena, the map built a cylinder and several arenas; and 44 sound cues had a slot but no caller.
+- Worked: a script that checks every shared name across all files (kept green at 0 mismatches), then reading each "who builds it / who reads it" pair by hand for shape and count.
+- Rule: a contract line for a workspace object states its shape, its parent and how many can exist, not only its name; a new cue is not done until something calls it.

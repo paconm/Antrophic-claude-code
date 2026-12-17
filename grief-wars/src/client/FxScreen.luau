@@ -57,7 +57,7 @@ local borderFrame: Frame? = nil
 local borderStroke: UIStroke? = nil
 local lastTint = 0
 local function screen(): Instance
-	local root = Ui.screenGui("GW_FxFlash", 4, true)
+	local root = Ui.screenGui("GW_FxFlash", Ui.Layers.FxFlash, true)
 	local tint = Instance.new("Frame")
 	tint.Size = UDim2.fromScale(1, 1)
 	tint.BorderSizePixel = 0

@@ -97,6 +97,6 @@ The cluster is placed from the real jump button (`HudKit.jumpBox` reads Roblox's
 | Confirm / cancel | buttons | click, or Esc = cancel | lands on the safe button (CANCEL); B = cancel |
 | Round-end card | OK | Enter | A or B |
 
-Key hints (Q, E, X, Y, the card numbers, ESC / B on the close button) only show for the input in use.
+Key hints (Q, E, X, Y, the card numbers, BKSP / B on the close button) only show for the input in use.
 
 **Motion**: screens pop in (0.25 s) and shrink out (0.15 s); buttons drop onto their shadow in the press frame; numbers count (0.4 s); cooldown = pip sweep + number. With reduced effects: no wobble, no shake, pops are quick settles, closes and counts are instant.

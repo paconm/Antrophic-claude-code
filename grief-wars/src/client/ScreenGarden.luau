@@ -19,6 +19,7 @@ garden.placeTrap, garden.removeTrap. Friendly words only; nothing in a garden is
 
 local Ui = require(script.Parent.Ui)
 local Kit = require(script.Parent.MenuKit)
+local Sfx = require(script.Parent.Sfx)
 local Friends = require(script.Parent.ScreenGardenFriends)
 
 local T = Ui.Theme
@@ -327,6 +328,9 @@ function Screen.open(frame: Frame)
 			task.wait(5)
 			sinceRefresh += 5
 			local ripened = mine == openId and tab == 1 and tick()
+			if ripened then
+				Sfx.vary("garden_grow") -- a plant just became ripe while you were looking
+			end
 			if mine == openId and (sinceRefresh >= REFRESH_SECONDS or ripened) and not Kit.isBusy() then
 				sinceRefresh = 0
 				refresh()

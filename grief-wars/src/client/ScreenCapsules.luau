@@ -133,6 +133,7 @@ local function reveal(layer: Instance, result: { [string]: any }, done: () -> ()
 		end
 		capsule:Destroy()
 		Sfx.vary("spin_slam")
+		Sfx.vary("capsule_reveal") -- on the open, same frame as the lid pop
 		local burst = Ui.rarityBadge(best, { Parent = overlay, Px = 110, AnchorPoint = Vector2.new(0.5, 0.5), Position = centre })
 		Ui.pop(burst)
 		task.wait(0.45)

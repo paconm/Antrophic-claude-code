@@ -139,16 +139,40 @@ function Reveal.play(layer: Frame, rarity: string, done: () -> ())
 	Ui.pop(capsule)
 
 	task.spawn(function()
-		-- 1 wobble: faster and wider each swing
-		Sfx.vary("spin_wobble")
-		local swings = 4 + tier
+		-- 1 wobble: faster and wider each swing, and longer for a better roll (0.65 s for a Common,
+		-- about 1.3 s for a Mythic). One rattle per shake; the cue climbs a semitone each time.
+		-- The colour climb: a pale light steps up one rarity colour at a time and stops at the real
+		-- result. It never shows a colour above it (no near-miss teasing, EFFECTS_AND_SOUND.md part B).
+		local rarities: { string } = if typeof(Ui.Config.Rarities) == "table" then Ui.Config.Rarities else {}
+		local swings = 3 + tier * 2
+		local climbed = 0
 		for i = 1, swings do
-			local t = math.max(0.05, 0.13 - i * 0.012)
-			Ui.tween(capsule, t, { Rotation = (if i % 2 == 0 then 1 else -1) * (5 + i * 2) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local t = math.max(0.07, 0.16 - i * 0.01)
+			Sfx.vary("spin_wobble")
+			Ui.tween(capsule, t, { Rotation = (if i % 2 == 0 then 1 else -1) * math.min(5 + i * 2, 24) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local due = math.floor(i * (tier - 1) / swings)
+			if due > climbed then
+				climbed = due
+				local step = rarities[climbed + 1]
+				if step then
+					Ui.setShapeColor(capsule, Ui.rarityColor(step):Lerp(T.Paper, 0.45))
+				end
+				Sfx.play("spin_step_" .. tostring(math.min(climbed, 4))) -- four notes, each one higher
+			end
 			task.wait(t)
+			if not capsule.Parent then
+				return -- the screen was closed mid-sequence
+			end
 		end
-		if not capsule.Parent then
-			return -- the screen was closed mid-sequence
+		if tier >= 5 then
+			-- Mythic and Divine: it goes completely still, one breath in, then it goes off.
+			Ui.tween(capsule, 0.08, { Rotation = 0 })
+			task.wait(0.2)
+			Sfx.play("mythic_inhale") -- 200 ms before the squash
+			task.wait(0.2)
+			if not capsule.Parent then
+				return
+			end
 		end
 		-- 2 squash, 3 stretch
 		Sfx.vary("spin_squash")

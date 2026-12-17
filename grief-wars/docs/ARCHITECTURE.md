@@ -24,6 +24,9 @@ Rules that hold everywhere:
 | --- | --- |
 | `Main.server` | builds the lobby, starts services, runs the round loop, starter rounds, chaos and modes |
 | `Arena` | hex tiles, permanent islands, coin tiles, goo, break patterns |
+| `ArenaTheme` | how the arena looks: tile, coin, goo, backdrop landmarks, lighting (called by `Arena` and `Lobby`) |
+| `Lobby` | lobby floor, gate, spawn and the once-per-server backdrop |
+| `Measure.server` | jump-measuring helper, only runs when the `GW_Measure` attribute is set by hand |
 | `Match` | one round: lives, ghosts, bots, grief credit, scoring, items, traps, pickups, teams |
 | `ItemEffects` | turns an item's `effect` data into what happens |
 | `Spin` | round-start spin, pity, pick 1 of 3 |
@@ -76,6 +79,27 @@ All registered actions (exact arguments and replies for garden, daily and shop a
 ### Spin hooks (set by Store)
 `Spin.hooks.luck(player) -> number`, `Spin.hooks.ownsRarity(player, rarity) -> boolean`, `Spin.hooks.canReroll(player) -> boolean`.
 
+## Client modules
+
+`X.client.luau` files are LocalScripts and cannot be required. Each one owns its ScreenGui(s); no two scripts build the same thing.
+
+| Module | Job |
+| --- | --- |
+| `Ui` | the UI kit; re-exports `UiTheme` (`Ui.Theme`, `Ui.Layers`), `UiData` (profile, attributes, `Ui.act`), `UiMotion`, `UiScreen` (scale, `Ui.screenGui`), `UiInput`, `UiToast`; `UiShapes` draws rarity shapes |
+| `Sfx` | every sound cue and id; `play`, `vary`, `loop`, `tier`, `music`, `applySettings` |
+| `Hud.client` + `HudKit` | timer, lives, item / pickup / ghost buttons, banner; countdown sounds and music by state |
+| `HudCore.client` | Knock and Settle remotes, core-gui switches (no HUD elements) |
+| `Feed.client` | kill feed, moments, round-end card; owns `round_win` / `round_end` sounds |
+| `Debuffs.client` | applies invert, walk, blind; debuff stickers |
+| `SpinScreen.client` + `SpinCards`, `SpinReveal` | the spin: opening, cards, pick timer |
+| `Menu.client` + `MenuKit` (`MenuText`, `MenuConfirm`), `MenuBuy` | lobby buttons, the screen panel, confirms; `Kit.call` plays the sound for each action |
+| `ScreenItems`, `ScreenShop`, `ScreenCapsules`, `ScreenPass`, `ScreenRank`, `ScreenBounties`, `ScreenGarden`, `ScreenGardenFriends`, `ScreenSettings` | one menu screen each, loaded by `Menu.client` |
+| `Fx.client` | listens to `Fx`, `Knock`, `Spin`, `Feed`, `RoundEnd` and hands off to the modules below |
+| `FxKit` (`FxBudget`, `FxScreen`), `FxStyle`, `FxMarks`, `FxWarn` | pools and budgets, screen shake and tint, per-item looks, emblems, telegraphs |
+| `FxWorld`, `FxArena`, `FxPlayers` | pickups / traps / roamers, tiles / coins / goo, debuff marks / ghosts / lives / win |
+
+Rules: a new sound goes through a cue in `Sfx.luau`; a menu action's sound goes in the tables at the top of `MenuKit.luau`; a colour comes from `Ui.Theme` or `Config`.
+
 ## Remotes (`shared/Remotes.luau`)
 
 Client to server:
@@ -118,7 +142,19 @@ Set on the Player object by the server:
 
 The server already enforces stun, slow and freeze. The client must apply `invert` (flip the move direction), `walk` (move along `GW_WalkDir`) and `blind` (a silly overlay that still shows the player's own feet; never a black screen).
 
-Workspace objects the client may dress up: `workspace.Arena` holds parts named `Tile`, `PermanentTile`, `Coin`, `Goo`, `Trap`, `Roamer` and `Pickup`. `Trap`, `Roamer` and `Pickup` carry an `Item` attribute (item id); `Pickup` also has `Rarity`.
+Workspace objects the client may dress up (built by `ArenaTheme`; names are a contract with `FxArena`, `FxWorld`, `FxBudget`):
+
+| Object | Shape |
+| --- | --- |
+| `workspace.Arena` | a Folder per running arena. **Several can exist at once** (main round plus starter rounds), so never use `FindFirstChild("Arena")` as "the" arena |
+| `Tile`, `PermanentTile` | one collidable Cylinder in the Arena folder, with visual slabs of the same name as children; a permanent tile also has `Mark` children |
+| `Coin` | child of its tile (falls with it); has a `CoinMark` child |
+| `Goo` | upright Cylinder in the Arena folder: `Size.X` is its height, `Y` and `Z` its diameter; child `GooTop` |
+| `Trap`, `Roamer`, `Pickup` | in the Arena folder; carry an `Item` attribute (item id); `Pickup` also has `Rarity` |
+| bots | Models in the Arena folder |
+| `workspace.Lobby`, `workspace.Backdrop` | lobby and landmarks, built once per server |
+
+`Config.Spin.RevealGrace` (3 s) is added to the starter round's pick deadline so the opening animation does not eat the pick time.
 
 ## Items
 
@@ -129,4 +165,6 @@ Format and effect kinds: see the comment at the top of `shared/Items.luau`. The 
 ```
 /tmp/claude-0/s/875111388865/scratchpad/luau/luau-compile --null path/to/file.luau
 ```
+Cross-module names (requires, members, theme tokens, sound cues, remotes, actions, workspace names, attributes) are checked by `/tmp/claude-0/s/875111388865/scratchpad/integ/check.py`, and call arity by `arity.py` in the same folder (both `python3 script.py`, run from anywhere; the scratchpad may be cleared, so copy them into `tools/` if they should be kept).
+
 This only checks syntax. Nothing here has run in Roblox Studio yet; write defensively and say so where behaviour is a guess.

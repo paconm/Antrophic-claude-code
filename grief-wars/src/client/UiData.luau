@@ -119,7 +119,8 @@ Data.onRemote("Profile", function(view)
 	end
 	profile = view
 	local settings = view.settings
-	Sfx.setEnabled(not (typeof(settings) == "table" and settings.sfx == false))
+	-- SOUND EFFECTS and MUSIC switches (and the volumes, if the profile ever carries them).
+	Sfx.applySettings(if typeof(settings) == "table" then settings else {})
 	for _, fn in table.clone(profileListeners) do
 		task.spawn(fn, view)
 	end
