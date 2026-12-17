@@ -136,7 +136,8 @@ function ItemEffects.use(match: any, user: any, def: Items.Def, level: number, a
 			end
 		end)
 	elseif kind == "breaker" then
-		local tile = match.arena:locate(feet + aim * (effect.at or 0), 3)
+		-- Levels make a tile breaker reach a little farther (patterns themselves do not grow).
+		local tile = match.arena:locate(feet + aim * (effect.at or 0) * mult, 3)
 		if tile then
 			local tiles = match.arena:patternTiles(tile, effect.pattern or { shape = "single" }, aim)
 			match:fx("warn", { item = def.id, at = tile.top, radius = ((effect.pattern and effect.pattern.size or 0) + 0.5) * 8, delay = effect.delay })
