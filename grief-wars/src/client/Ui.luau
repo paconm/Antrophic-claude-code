@@ -106,7 +106,13 @@ local function computeScale(): number
 	end
 	-- A desktop window has far more pixels than thumbs need: stop growing earlier there.
 	local cap = if UserInputService.TouchEnabled then 2.2 else 1.6
-	return math.clamp(math.min(view.Y / 375, view.X / 667), 0.7, cap)
+	-- Screens that are not fullscreen lose the Roblox top bar: lay out in the height that is left.
+	local inset = 0
+	pcall(function()
+		inset = game:GetService("GuiService"):GetGuiInset().Y
+	end)
+	-- Never below 0.8, so the smallest text (14) stays readable on small phones.
+	return math.clamp(math.min((view.Y - inset) / 375, view.X / 667), 0.8, cap)
 end
 
 local function applyScale()
@@ -343,11 +349,18 @@ end
 ----------------------------------------------------------------------
 -- Toasts: one at a time, top-centre under the timer, queued
 ----------------------------------------------------------------------
+Ui.toastHold = false
 local toastGui: Frame? = nil
 local toastQueue: { string } = {}
 local toastBusy = false
 
 local function nextToast()
+	-- Toasts wait while something that needs the whole screen is up (the spin cards).
+	if Ui.toastHold then
+		toastBusy = true
+		task.delay(0.5, nextToast)
+		return
+	end
 	local text = table.remove(toastQueue, 1)
 	if not text then
 		toastBusy = false

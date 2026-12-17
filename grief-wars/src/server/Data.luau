@@ -396,6 +396,7 @@ function Data.view(player: Player): { [string]: any }
 		cosmetics = profile.cosmetics,
 		settings = profile.settings,
 		saved = saved[player] == true,
+		tutorialDone = profile.tutorialDone == true,
 	}
 	for _, builder in viewBuilders do
 		builder(player, profile, view)

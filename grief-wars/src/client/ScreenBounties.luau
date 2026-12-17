@@ -122,15 +122,23 @@ local function spinColumn(root: Frame, box: Frame, data: { [string]: any }, wonI
 		note = "One free spin every day."
 	elseif Kit.num(spin.extraLeft) > 0 then
 		local tickets = Kit.num(spin.ticketPrice, 1)
-		Kit.button({ Parent = buttons, Text = tickets .. (if tickets == 1 then " TICKET" else " TICKETS"), TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(84, 48), LayoutOrder = 1,
-			OnClick = function(button: Instance)
-				doSpin(button, "ticket")
-			end })
-		Kit.button({ Parent = buttons, Text = Kit.fmt(spin.coinPrice) .. " COINS", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(88, 48), LayoutOrder = 2,
-			OnClick = function(button: Instance)
-				doSpin(button, "coins")
-			end })
-		note = "Spin again with:"
+		-- Ticket spins are not offered where paid random items are restricted (the server refuses too),
+		-- and a button only shows when the player can pay for it.
+		local canTicket = Kit.tbl(view.store).restricted ~= true and Kit.num(view.spinTickets) >= tickets
+		local canCoins = Kit.num(view.coins) >= Kit.num(spin.coinPrice)
+		if canTicket then
+			Kit.button({ Parent = buttons, Text = tickets .. (if tickets == 1 then " TICKET" else " TICKETS"), TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(84, 48), LayoutOrder = 1,
+				OnClick = function(button: Instance)
+					doSpin(button, "ticket")
+				end })
+		end
+		if canCoins then
+			Kit.button({ Parent = buttons, Text = Kit.fmt(spin.coinPrice) .. " COINS", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(88, 48), LayoutOrder = 2,
+				OnClick = function(button: Instance)
+					doSpin(button, "coins")
+				end })
+		end
+		note = if canTicket or canCoins then "Spin again with:" else "Another spin costs " .. Kit.fmt(spin.coinPrice) .. " coins."
 	else
 		note = "The wheel is dizzy. More spins tomorrow!"
 	end
@@ -148,7 +156,7 @@ local function bountyColumn(root: Frame, box: Frame, data: { [string]: any }, re
 				Tilt = if index % 2 == 0 then 0.8 else -0.8 })
 			local target = math.max(1, Kit.num(bounty.target, 1))
 			local progress = math.clamp(Kit.num(bounty.progress), 0, target)
-			Kit.text({ Parent = face, Text = Kit.str(bounty.text, "?"), Wrap = false, Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -10, 0, 18) })
+			Kit.fit(Kit.text({ Parent = face, Text = Kit.str(bounty.text, "?"), Wrap = false, Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -10, 0, 18) }))
 			Kit.bar({ Parent = face, Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -96, 0, 12), Fill = progress / target })
 			Kit.text({ Parent = face, Text = string.format("%s / %s   +%s coins", Kit.fmt(progress), Kit.fmt(target), Kit.fmt(bounty.coins)), Wrap = false,
 				Position = UDim2.fromOffset(6, 46), Size = UDim2.new(1, -90, 0, 18) })

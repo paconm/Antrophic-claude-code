@@ -272,6 +272,16 @@ end
 
 -- Aligned columns. The first column is left-aligned (after the rarity badge, if the row has
 -- one); the others are right-aligned so numbers line up.
+-- Shrink a one-line text to fit its box (14 down to 11), "..." only as a last resort.
+function Kit.fit(label: TextLabel)
+	label.TextScaled = true
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = math.max(11, label.TextSize)
+	limit.MinTextSize = 11
+	limit.Parent = label
+end
+
 function Kit.table(p: Props): Frame
 	local widths: { number } = p.Widths
 	local rowHeight: number = p.RowHeight or 20
@@ -300,9 +310,12 @@ function Kit.table(p: Props): Frame
 				Ui.rarityBadge(row.rarity, { Parent = line, Px = rowHeight - 4, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x, 0.5, 0) })
 				inset = rowHeight
 			end
-			Ui.label({ Parent = line, Text = text, Body = not row.header, TextSize = 14, Color = if row.header then T.Desk else T.Ink, Stroke = 0,
+			local cellLabel = Ui.label({ Parent = line, Text = text, Body = not row.header, TextSize = 14, Color = if row.header then T.Desk else T.Ink, Stroke = 0,
 				XAlign = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 				Position = UDim2.fromOffset(x + inset, 0), Size = UDim2.new(0, width - inset - 4, 1, 0) })
+			if column == 1 then
+				Kit.fit(cellLabel) -- a long name shrinks a little instead of running into the next column
+			end
 			x += width
 		end
 	end

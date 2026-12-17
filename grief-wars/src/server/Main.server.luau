@@ -119,12 +119,14 @@ local function context(starter: boolean, chaos: string?): Progress.Context
 	return { private = IS_PRIVATE, chaos = chaos ~= nil, starter = starter }
 end
 
-local function tryJoinRunning(player: Player)
+local function tryJoinRunning(player: Player): boolean
 	local match = currentMatch
-	if match and match:canJoin() and player.Parent then
+	if match and match:canJoin() and player.Parent and player:GetAttribute("GW_SitOut") ~= true then
 		matchOf[player] = match
 		match:addHuman(player)
+		return true
 	end
+	return false
 end
 
 -- A player's very first join: a quick spin, then a short round against bots.
@@ -194,7 +196,9 @@ local function runStarter(player: Player)
 		end
 		setLobbyHud(player, "waiting", 0)
 		task.wait(1.5) -- the fresh lobby character loads first, so the player is moved only once
-		tryJoinRunning(player)
+		if tryJoinRunning(player) then
+			Remotes.get("Toast"):FireClient(player, "Joining the round in progress!")
+		end
 	end
 end
 
@@ -299,6 +303,30 @@ Actions.register("mode.set", function(player, args)
 	return true, serverMode
 end)
 
+local spinDropped: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- SIT OUT: stay in the lobby (menus, garden, shop) while the others play. Not saved: off on rejoin.
+Actions.register("lobby.sitOut", function(player, args)
+	if typeof(args.on) ~= "boolean" then
+		return false, "bad request"
+	end
+	if args.on then
+		if inStarter[player] then
+			return false, "Finish your first round first!"
+		elseif matchOf[player] then
+			return false, "Finish this round first!"
+		end
+		player:SetAttribute("GW_SitOut", true)
+		spinDropped[player] = roundNumber -- no fresh spin this intermission: sitting out is not a free reroll
+		Spin.resolve(player) -- drops a spin that was already offered for the coming round
+		setLobbyHud(player, "waiting", 0)
+	else
+		player:SetAttribute("GW_SitOut", false)
+		tryJoinRunning(player)
+	end
+	return true, args.on
+end)
+
 Actions.register("server.info", function(_player, _args)
 	return true, { private = IS_PRIVATE, mode = serverMode, round = roundNumber, chaosEvery = Config.Chaos.EveryRounds }
 end)
@@ -310,7 +338,7 @@ end)
 local function waitingPlayers(): { Player }
 	local list = {}
 	for _, player in Players:GetPlayers() do
-		if not inStarter[player] and Data.get(player) then
+		if not inStarter[player] and Data.get(player) and player:GetAttribute("GW_SitOut") ~= true then
 			table.insert(list, player)
 		end
 	end
@@ -353,7 +381,7 @@ local function runRound()
 			player:SetAttribute("GW_Chaos", chaos or "")
 			player:SetAttribute("GW_Mode", serverMode)
 			-- No spin in an "everyone gets a Mythic" round: the item is handed out, not picked.
-			if chaos ~= "EveryoneMythic" and not Spin.hasOffer(player) and ends - now() > 3 then
+			if chaos ~= "EveryoneMythic" and not Spin.hasOffer(player) and ends - now() > 3 and spinDropped[player] ~= roundNumber then
 				Spin.offer(player, math.min(Config.Spin.PickTime, ends - now()), counts)
 			end
 		end

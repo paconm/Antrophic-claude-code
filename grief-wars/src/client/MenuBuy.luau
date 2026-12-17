@@ -69,10 +69,10 @@ function Buy.price(kind: string, id: any, done: (number?) -> ())
 end
 
 -- Writes "R$ 399" on a buy button once Roblox has told us the price.
-function Buy.label(label: TextLabel, kind: string, id: any)
+function Buy.label(label: TextLabel, kind: string, id: any, prefix: string?)
 	Buy.price(kind, id, function(price)
 		if price and label.Parent then
-			label.Text = "R$ " .. Kit.fmt(price)
+			label.Text = (prefix or "") .. "R$ " .. Kit.fmt(price)
 		end
 	end)
 end

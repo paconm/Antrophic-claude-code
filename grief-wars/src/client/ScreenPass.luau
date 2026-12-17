@@ -91,7 +91,7 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 			Size = UDim2.fromOffset(170, 48), Tilt = 1,
 			OnClick = function()
 				Buy.confirm(layer, { Name = "the paid pass track", Kind = "product", Id = product.productId, Intent = { kind = "pass" },
-					Grants = { Kit.str(product.desc, "Opens the paid reward track for this season."), seasonLine .. " Rewards you have not claimed by then are gone." } })
+					Grants = { Kit.str(product.desc, "Opens the paid reward track for this season."), seasonLine .. " Unclaimed rewards are added for you when the season ends." } })
 			end })
 		Buy.price("product", product.productId, function(price)
 			if price and label.Parent then

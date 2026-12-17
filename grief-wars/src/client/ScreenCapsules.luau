@@ -201,7 +201,16 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 			if count <= most then
 				Kit.button({ Parent = buttons, Text = "OPEN " .. count, TextSize = 15, LayoutOrder = order,
 					Size = UDim2.fromOffset(104, 48), OnClick = function(button: Instance)
-						open(button, "coin", count)
+						if count == 1 then
+							open(button, "coin", count)
+							return
+						end
+						-- A bigger spend asks first.
+						Kit.confirm(layer, { Title = "Open " .. count .. " capsules?", Yes = "OPEN " .. count, No = "CANCEL",
+							Lines = { string.format("That costs %s coins. You get %d random cosmetics with the chances shown on the card.", Kit.fmt(price * count), count) },
+							OnYes = function()
+								open(button, "coin", count)
+							end })
 					end })
 			end
 		end
@@ -232,7 +241,7 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 				if product.forSale ~= true then
 					Kit.tag({ Parent = buttons, Text = if amount == 1 then "COMING SOON" else "x" .. amount .. " SOON", LayoutOrder = order })
 				else
-					local _, label = Kit.button({ Parent = buttons, Text = "BUY " .. amount, TextSize = 14, Color = T.Paper, LayoutOrder = order, Size = UDim2.fromOffset(74, 48),
+					local _, label = Kit.button({ Parent = buttons, Text = "BUY " .. amount, TextSize = 14, Color = T.Paper, LayoutOrder = order, Size = UDim2.fromOffset(96, 48),
 						OnClick = function()
 							Buy.confirm(layer, { Name = Kit.str(product.name, "Mega Capsule"), Kind = "product", Id = product.productId, Width = 420,
 								Intent = { kind = "capsule", id = key },
@@ -242,7 +251,7 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 									return y + odds.Size.Y.Offset
 								end })
 						end })
-					Buy.label(label, "product", product.productId)
+					Buy.label(label, "product", product.productId, amount .. " for ") -- the amount stays on the button
 				end
 			end
 		end
@@ -266,8 +275,9 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 		Kit.text({ Parent = body, Text = "Capsules are not available on this account. Tap PICK ONE to choose cosmetics at fixed prices instead.",
 			XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(40, 60), Size = UDim2.new(1, -80, 0, 60) })
 	end
-	Kit.text({ Parent = body, Color = T.Desk, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(6, 186), Size = UDim2.new(1, -12, 0, 52),
-		Text = "The rarity is rolled first, then every cosmetic of that rarity is equally likely. No pity, no bonus: ten opens are ten separate tries. " .. dupeLine(dupes) })
+	-- The whole explanation must be readable: it shrinks a little (never below 11) rather than cut off.
+	Kit.fit(Kit.text({ Parent = body, Color = T.Desk, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(6, 181), Size = UDim2.new(1, -12, 0, 56),
+		Text = "Today only trails can be worn; other prizes are kept and become wearable in a later update. Rarity is rolled first; every cosmetic of that rarity is equally likely. No pity: ten opens are ten separate tries. " .. dupeLine(dupes) }))
 end
 
 ----------------------------------------------------------------------
@@ -311,7 +321,14 @@ local function pickTab(body: Frame, data: { [string]: any }, keepY: number?)
 					Kit.head({ Parent = face, Text = name, TextSize = 15, Wrap = true, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -290, 1, 0) })
 					local side = Kit.frame({ Parent = face, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(240, 48) })
 					Kit.list(side, true, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
-					if has then
+					local live = Kit.tbl(defs.LiveCategories)[category] == true
+					if not live then
+						-- Not wearable yet: nothing to buy and nothing to equip, said plainly.
+						if has then
+							Kit.tag({ Parent = side, Text = "OWNED", Color = T.Slime, LayoutOrder = 1 })
+						end
+						Kit.tag({ Parent = side, Text = if has then "WEAR IT IN A LATER UPDATE" else "COMING SOON", LayoutOrder = 2 })
+					elseif has then
 						local wearing = equipped[category] == cosmetic.id
 						Kit.tag({ Parent = side, Text = if wearing then "WEARING" else "OWNED", Color = T.Slime, LayoutOrder = 1 })
 						Kit.button({ Parent = side, Text = if wearing then "TAKE OFF" else "WEAR", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(104, 48), LayoutOrder = 2,

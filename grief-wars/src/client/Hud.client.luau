@@ -347,7 +347,7 @@ local function update()
 	teamHolder.Visible = inRound and typeof(team) == "number" and team > 0
 	teamLabel.Text = "TEAM " .. tostring(team)
 	local chaosOn = typeof(chaos) == "string" and chaos ~= ""
-	chaosHolder.Visible = chaosOn
+	chaosHolder.Visible = chaosOn and inRound -- in the lobby this strip belongs to the menu buttons
 	if chaosOn then
 		chaosLabel.Text = "CHAOS: " .. (CHAOS_NAMES[chaos] or string.upper(chaos))
 		chaosHolder.Size = UDim2.fromOffset(Ui.textSize(chaosLabel.Text, 14, T.Display, 300).X + 18, 26)

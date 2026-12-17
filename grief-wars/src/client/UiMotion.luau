@@ -43,12 +43,18 @@ function Motion.pop(instance: GuiObject, delay: number?)
 end
 
 local wobblers: { [GuiObject]: { base: number, degrees: number, period: number, phase: number, on: boolean } } = {}
+local wasStill = false
 RunService.Heartbeat:Connect(function()
 	if next(wobblers) == nil then
 		return
 	end
 	local t = os.clock()
 	local still = Data.reduced()
+	-- Reduced effects: put everything straight once, then do no per-frame work at all.
+	if still and wasStill then
+		return
+	end
+	wasStill = still
 	for item, w in wobblers do
 		item.Rotation = if w.on and not still then w.base + math.sin(t * 2 * math.pi / w.period + w.phase) * w.degrees else w.base
 	end

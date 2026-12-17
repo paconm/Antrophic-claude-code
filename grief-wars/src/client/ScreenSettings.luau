@@ -22,7 +22,7 @@ local Screen = {}
 
 local SWITCHES = {
 	{ key = "reducedEffects", name = "REDUCED EFFECTS", hint = "Less wobble, shake and flash." },
-	{ key = "music", name = "MUSIC", hint = "The background tunes." },
+	-- MUSIC comes back here when the game has music (the saved setting "music" already exists).
 	{ key = "sfx", name = "SOUND EFFECTS", hint = "Honks, bonks and boings." },
 }
 local MODE_ORDER = { "Solo", "Duos", "Squads" }

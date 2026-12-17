@@ -18,7 +18,8 @@ Lines marked **decision, owner may change** are choices I took from the proposal
 
 Details:
 - VIP coins: `Progress` fires `"coins"` with what a round paid; `Store` listens and adds 20% (rounded) with `Data.addCoins`, plus a toast "VIP bonus: +N coins". The round-end screen shows the coins **without** the bonus. Private servers pay no coins, so no bonus there.
-- VIP daily spin: the Daily module does not exist yet. It must call `Store.extraDailySpins(player)` (returns 1 or 0); the same number is in the view as `store.extraDailySpins`.
+- VIP daily spin: the Daily module calls `Store.extraDailySpins(player)` (returns 1 or 0); the same number is in the view as `store.extraDailySpins`. The day it was used is stored in `daily.vipSpin`.
+- Cosmetics that can be seen today: only **trails** (a coloured trail behind the character) and the **VIP tag** above the head. Skins, grief effects, fall animations, emotes and hats are "coming soon" (`StoreDefs.LiveCategories`): they cannot be bought or swapped for shards, and cannot be equipped. A random prize of those kinds (capsule, garden, daily spin, battle pass) is still handed out and kept, shown as "Wear it in a later update", so no odds table changed. Do not create the Mega Capsule products in the Creator Dashboard before these categories are built: most of the pool would not be wearable.
 - The VIP trail is never saved: it counts as owned for as long as the pass is owned.
 - Pass ownership is asked from Roblox on join (`UserOwnsGamePassAsync`, in `pcall`, one retry) and kept per player. After Roblox's purchase prompt closes we ask Roblox again (up to 6 times, 5 s apart); the "purchase finished" signal alone is never trusted.
 - A pass with id 0 is owned by nobody and cannot be bought.

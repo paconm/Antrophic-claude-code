@@ -86,6 +86,70 @@ function Store.extraDailySpins(player: Player): number
 	return 0
 end
 
+-- What others can see today: the equipped trail and the VIP tag. Built on the server so
+-- everyone sees it; rebuilt on every new character and on every equip. No gameplay effect.
+local function applyLook(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local head = character and character:FindFirstChild("Head")
+	if not character or not root or not root:IsA("BasePart") then return end
+	for _, name in { "GW_Trail", "GW_TrailTop", "GW_TrailBottom" } do
+		local old = root:FindFirstChild(name)
+		if old then old:Destroy() end
+	end
+	local oldTag = head and head:FindFirstChild("GW_VipTag")
+	if oldTag then oldTag:Destroy() end
+
+	local trailId = player:GetAttribute("GW_Cos_trail")
+	if typeof(trailId) == "string" and trailId ~= "" then
+		local hex = StoreDefs.TrailColors[trailId]
+		local first, last: Color3, Color3
+		if hex then
+			first, last = Color3.fromHex(hex[1]), Color3.fromHex(hex[2])
+		else
+			local sum = 0
+			for i = 1, #trailId do sum += string.byte(trailId, i) * i end
+			first = Color3.fromHSV((sum % 360) / 360, 0.7, 1)
+			last = Color3.new(1, 1, 1)
+		end
+		local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Name, bottom.Name = "GW_TrailTop", "GW_TrailBottom"
+		top.Position, bottom.Position = Vector3.new(0, 0.9, 0), Vector3.new(0, -0.9, 0)
+		top.Parent, bottom.Parent = root, root
+		local trail = Instance.new("Trail")
+		trail.Name = "GW_Trail"
+		trail.Attachment0, trail.Attachment1 = top, bottom
+		trail.Color = ColorSequence.new(first, last)
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		trail.Lifetime = 0.6
+		trail.MinLength = 0.2
+		trail.LightEmission = 0.3
+		trail.FaceCamera = true
+		trail.Parent = root
+	end
+
+	if player:GetAttribute("GW_VIP") == true and head and head:IsA("BasePart") then
+		local board = Instance.new("BillboardGui")
+		board.Name = "GW_VipTag"
+		board.Size = UDim2.fromOffset(44, 20)
+		board.StudsOffset = Vector3.new(0, 2.6, 0)
+		board.MaxDistance = 60
+		board.Adornee = head
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.fromHex("FFD23A")
+		label.TextColor3 = Color3.fromHex("1B1B2F")
+		label.Font = Enum.Font.FredokaOne
+		label.TextSize = 14
+		label.Text = "VIP"
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = label
+		label.Parent = board
+		board.Parent = head
+	end
+end
+
 local function showCosmetics(player: Player)
 	local profile = Data.get(player)
 	player:SetAttribute("GW_VIP", Store.owns(player, "VIP"))
@@ -93,6 +157,7 @@ local function showCosmetics(player: Player)
 		local id = profile and profile.cosmetics.equipped[category]
 		player:SetAttribute("GW_Cos_" .. category, if typeof(id) == "string" then id else "")
 	end
+	pcall(applyLook, player)
 end
 
 -- Asks Roblox once for one pass. Returns nil when the call failed (keep what we knew).
@@ -334,6 +399,7 @@ local function buyCosmetic(player: Player, id: any, currency: any): (boolean, an
 	local def = if typeof(id) == "string" then StoreDefs.CosmeticById[id] else nil
 	if not profile or not def or (currency ~= "coins" and currency ~= "shards") then return false, "bad request" end
 	if def.source ~= nil then return false, "That one cannot be bought here" end
+	if not StoreDefs.wearable(def) then return false, "Coming soon! That one cannot be worn yet." end
 	if profile.cosmetics.owned[def.id] then return false, "You already own this" end
 	local price = if currency == "coins" then StoreDefs.CosmeticCoinPrice[def.rarity] else StoreDefs.CosmeticShardPrice[def.rarity]
 	if typeof(price) ~= "number" then return false, "That one cannot be bought here" end
@@ -487,6 +553,7 @@ local function equip(player: Player, args: { [string]: any }): (boolean, any)
 		local def = StoreDefs.CosmeticById[args.id]
 		if not def then return false, "That cosmetic does not exist" end
 		if not ownsCosmetic(player, profile, def.id) then return false, "You do not own this yet" end
+		if not StoreDefs.wearable(def) then return false, StoreDefs.LaterText end
 		category = def.category
 	elseif typeof(category) ~= "string" or not table.find(StoreDefs.Categories, category) then
 		return false, "bad request"
@@ -564,6 +631,10 @@ function Store.start()
 	end)
 
 	local function joined(player: Player)
+		player.CharacterAdded:Connect(function()
+			task.wait(0.5) -- the root part and head exist a moment after the character
+			pcall(applyLook, player)
+		end)
 		task.spawn(loadPolicy, player)
 		task.spawn(loadPasses, player)
 	end

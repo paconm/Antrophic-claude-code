@@ -111,7 +111,7 @@ Config.Coins = {
 	GhostGrief = 15,
 	Win = 50,
 	PerOutlasted = 2, -- "outlast pay"
-	Award = 20, -- round awards: Most Griefs, Longest Survivor, Biggest Fail
+	Award = 20, -- round awards: Most Griefs, Longest Survivor, Biggest Oops
 	CoinTile = 5,
 	WinStreakBonus = 10, -- times the streak length, capped at 5 wins
 	WinStreakCap = 5,
@@ -162,7 +162,7 @@ Config.Spin = {
 	PityPerRound = 0.1, -- spec
 	PityPerWin = 0.3, -- spec
 	PickTime = 8,
-	StarterPickTime = 5,
+	StarterPickTime = 9,
 	Cards = 3,
 }
 

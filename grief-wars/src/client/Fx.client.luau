@@ -234,6 +234,9 @@ function handlers.coin(data)
 		return
 	end
 	Sfx.vary("coin", at)
+	if Ui.reduced() then
+		return -- reduced effects: the sound and the HUD number are enough
+	end
 	local start = CFrame.new(at + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.rad(90), 0)
 	local coin = Kit.part(Enum.PartType.Cylinder, Vector3.new(0.4, 2.4, 2.4), start, GOLD)
 	if coin then
@@ -398,8 +401,11 @@ RunService.Heartbeat:Connect(function()
 		return
 	end
 	local t = os.clock()
+	local camera = workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for item, spin in spinners do
-		if item.Parent then
+		-- Far away nobody sees the spin: skip the write.
+		if item.Parent and (spin.base.Position - eye).Magnitude < 120 then
 			item.CFrame = CFrame.new(spin.base.Position + Vector3.new(0, math.sin(t * 2 + spin.phase) * 0.3, 0))
 				* CFrame.Angles(0, t * 1.8 + spin.phase, 0) * spin.base.Rotation
 		end

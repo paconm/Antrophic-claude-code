@@ -18,7 +18,7 @@ On 17 December 2026 the owner said: build every phase without stopping for appro
 | If everyone falls, whoever fell last wins | `Match.run` |
 | No assists | not built |
 | A grief on a bot pays 5 coins, a ghost grief 15, a win 50, each player outlasted 2, a round award 20, a coin tile 5 | `Config.Coins` |
-| Round awards: Most Griefs, So Close (last one out before the winner), Biggest Fail (first out with no griefs) | `Match.run` |
+| Round awards: Most Griefs, So Close (last one out before the winner), Biggest Oops (first out with no griefs) | `Match.run` |
 | Griefs within 4 s of each other count as a double, triple and so on | `Config.Credit.MultiWindow` |
 
 ## Phase 3: items
@@ -126,3 +126,49 @@ Left open on purpose:
 | 32, 33 | Alt accounts can farm coins with gifts and watering; server hopping gives more spins | Owner decision on how strict to be |
 | 36, 37 | Three parts per tile; per-step cost | Fine for the greybox; one mesh per tile in the art pass, measure on a phone first |
 | 41, 42, 43, 46, 48, 50 | Small edge cases (ghost push vs shield, bots and pickups, team rounds starting short, slow visit list, reserved servers, Studio stop button) | Low impact; listed in the review |
+
+
+## Client review fixes and known limits
+
+A separate reviewer checked the whole client against the server. All action names, arguments, replies, remotes and attributes matched except three points (friends list, rank points, cosmetics). Fixed:
+
+| What was wrong | Now |
+| --- | --- |
+| Friends tab only listed players in the same server | The phone sends its online friends; the server checks each one |
+| Round-end card showed no rank points | Subtitle says "Rank +n" or "No rank points this round" |
+| Equipped cosmetics and VIP changed nothing on screen | Trails and the VIP tag are visible; other categories are marked "coming soon" (see below) |
+| Menus were only usable a few seconds per round, and a spin closed them | New SIT OUT button; a spin no longer closes a screen; a screen closes 1 s before the player is placed, with a "Round starting!" toast |
+| Tapping a card right after REROLL could pick a different item | Card taps wait for the new cards |
+| Toasts covered the spin cards and the BOUNTIES button | Toasts wait while the spin is up; the daily greeting is not shown to brand-new players |
+| Card texts were cut off, 5 s to pick in the starter round | 9 s; three cards use the full row; long texts shrink (to 11 at the smallest) |
+| Music toggle did nothing | Hidden until the game has music |
+| Kill feed could overlap the item names; touched the timer | One line per entry, narrower; layout scale now allows for the Roblox top bar |
+| Two scale objects on one spin card | One is reused |
+| "Unclaimed rewards are gone" (false, and pressure wording) | "Unclaimed rewards are added for you when the season ends." |
+| Ticket spin shown to restricted players and to players who cannot pay | Hidden for restricted players; buttons only show when affordable |
+| OPEN 10 spent coins without asking | Asks first |
+| Paid capsule button lost its amount | "10 for R$ n" |
+| Odds explanation and long prize names could be cut | They shrink to fit |
+| No first-run help | Three one-line hints in the first round |
+| Round-end card vanished at once after the starter round | Shown at least 3 s; "Joining the round in progress!" toast |
+| Chaos tag hidden behind the lobby buttons | Only shown in a round |
+| Smallest text about 12 px on small phones | Scale never below 0.8 |
+| "MOST GRIEFS" tab too wide; "Biggest Fail"; "SIGN UP" | "GRIEFS"; "Biggest Oops"; "PUT SIGN UP" / "TAKE SIGN DOWN" |
+| Effects: per-frame work with reduced effects on, far coins spinning, pool running out | Wobble stops when reduced; coins beyond 120 studs are not updated; coin burst skipped when reduced; extra layers are thinned when the pool is over half used |
+
+Decisions taken here (change if wanted):
+
+- **Cosmetics**: only trails and the VIP tag are built. Other categories cannot be bought directly; random prizes of those kinds are still given and kept for later ("Wear it in a later update"). The capsule screen says so before opening.
+- **SIT OUT** is a free toggle, not saved. Sitting out during an intermission drops that round's spin (no free reroll).
+- **Long card texts shrink to 11** instead of being rewritten. Shorter "Beat it" lines (about 45 characters) for all 65 items would be the cleaner fix.
+
+Left open:
+
+| What | Why |
+| --- | --- |
+| Outline thickness may be doubled on large screens | Depends on how Roblox scales outlines; one flag in `Ui.luau` (`STROKE_FOLLOWS_UISCALE`), check once in Studio |
+| One colour watcher per tile (about 1,300) | Works; replace by one message per batch if a phone struggles |
+| Scrolling lists use CanvasGroups | May blur on weak phones; flag `CLIP_WITH_CANVASGROUP` in `MenuKit.luau` |
+| Several attribute reads per frame in HUD and debuffs | Low cost; change if frame time is tight |
+| All sound ids and all product and pass ids are 0 | The game is silent and nothing can be bought until they are filled |
+| Chaos is no longer announced in the lobby | The tag only shows in the round; add a lobby line if wanted |

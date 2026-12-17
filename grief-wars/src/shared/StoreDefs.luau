@@ -71,6 +71,33 @@ StoreDefs.Categories = { "skin", "trail", "grief", "fall", "emote", "hat" }
 StoreDefs.CategoryNames = { skin = "Skins", trail = "Trails", grief = "Grief effects", fall = "Fall animations", emote = "Emotes", hat = "Hats" }
 StoreDefs.CosmeticRarities = { "Common", "Rare", "Epic", "Legendary" }
 
+-- Which categories can be SEEN on a character today. Everything else is "coming soon":
+--   * it cannot be bought or swapped for shards directly (the server refuses, the shop says so);
+--   * a random prize (capsule, garden, daily spin, battle pass) is still handed out and kept,
+--     marked "Wearable in a later update", so no odds table had to change.
+-- Add a category here when its look is built (see Store.luau, applyLook).
+StoreDefs.LiveCategories = { trail = true } :: { [string]: boolean }
+StoreDefs.LaterText = "Wearable in a later update"
+
+-- Trail colours as hex (start, end). A trail without an entry gets a colour made from its id.
+StoreDefs.TrailColors = {
+	trail_crumbs = { "C68A4A", "F2D7A6" },
+	trail_bubbles = { "9FE3FF", "FFFFFF" },
+	trail_muddy_boots = { "6B4A2B", "A07A4F" },
+	trail_rubber_ducks = { "FFD83A", "FF9E1F" },
+	trail_spaghetti = { "F2C46B", "D9452B" },
+	trail_confetti = { "FF5AA5", "5AC8FF" },
+	trail_rainbow_snail = { "7CE04A", "B06CFF" },
+	trail_tiny_tornado = { "C9D3E0", "6F86A6" },
+	trail_comet_cheese = { "FFE14A", "FF7A1F" },
+	trail_vip = { "FFD23A", "FFFFFF" },
+	trail_melon_sparkle = { "FF6F91", "7CE04A" },
+} :: { [string]: { string } }
+
+function StoreDefs.wearable(cosmetic: Cosmetic?): boolean
+	return cosmetic ~= nil and StoreDefs.LiveCategories[cosmetic.category] == true
+end
+
 StoreDefs.Cosmetics = {
 	-- Skins ---------------------------------------------------------------
 	{ id = "skin_cardboard_knight", name = "Cardboard Knight", category = "skin", rarity = "Common" },

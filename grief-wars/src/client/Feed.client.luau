@@ -23,7 +23,7 @@ local rng = Random.new()
 -- Kill feed
 ----------------------------------------------------------------------
 local feedGui = Ui.screenGui("GW_Feed", 11)
-local FEED_WIDTH = 244
+local FEED_WIDTH = 232
 local feedBox = Instance.new("Frame")
 feedBox.Name = "Feed"
 feedBox.BackgroundTransparency = 1
@@ -50,7 +50,8 @@ local function addFeedLine(entry: { [string]: any })
 	end
 	text = string.sub(text, 1, 120)
 	feedCount += 1
-	local size = Ui.textSize(text, 14, T.Body, FEED_WIDTH - 20)
+	-- One line per entry, cut with "..." when long, so three entries never reach the item names below.
+	local size = Ui.textSize(text, 14, T.Body, 4000)
 	local mine, fell = entry.youGriefed == true, entry.youFell == true
 	local holder, face = Ui.sticker({
 		Parent = feedBox, Name = "Line", LayoutOrder = feedCount, Stroke = 3, Shadow = 3,
@@ -58,7 +59,8 @@ local function addFeedLine(entry: { [string]: any })
 		Color = if mine then T.Slime elseif fell then T.Alert else T.Paper, -- Alert: you were hit
 		Tilt = if feedCount % 2 == 0 then 1 else -1,
 	})
-	Ui.label({ Parent = face, Text = text, Body = true, Wrap = true, Color = if fell and not mine then T.Paper else T.Ink })
+	local feedLabel = Ui.label({ Parent = face, Text = text, Body = true, Color = if fell and not mine then T.Paper else T.Ink })
+	feedLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	Ui.pop(holder)
 	table.insert(feedLines, holder)
 	while #feedLines > 3 do
@@ -246,7 +248,11 @@ local function showRoundEnd(summary: any)
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	local subtitle = if won then "Last one standing." else string.format("You placed #%d of %d.", num(you.placement), num(you.participants))
 	if typeof(summary.chaos) == "string" and summary.chaos ~= "" then
-		subtitle ..= " Chaos round: just for fun."
+		subtitle ..= " Chaos round: just for fun, no rank."
+	elseif num(you.rankPoints) > 0 then
+		subtitle ..= string.format(" Rank +%d.", num(you.rankPoints))
+	else
+		subtitle ..= " No rank points this round."
 	end
 	Ui.label({ Parent = face, Text = subtitle, Body = true, Color = T.Desk, XAlign = Enum.TextXAlignment.Left,
 		Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 18) })
@@ -332,7 +338,8 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- Gone when the next phase starts, or after 12 s at the latest.
 	local age = os.clock() - endOpened
-	if (sawEnded and phase ~= "ended") or (age > 1 and (phase == "intermission" or phase == "countdown")) or age > 12 then
+	-- Never shorter than 3 s, so the card can be read even when the next thing starts at once.
+	if age > 3 and ((sawEnded and phase ~= "ended") or phase == "intermission" or phase == "countdown") or age > 12 then
 		closeEnd()
 	end
 end)

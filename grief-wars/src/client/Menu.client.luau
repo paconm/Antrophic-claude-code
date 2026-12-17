@@ -59,7 +59,7 @@ local BUTTON_W, BUTTON_H, GAP = 88, 48, 6
 ----------------------------------------------------------------------
 local barRoot = Ui.screenGui("GW_Menu", 20)
 barRoot.Visible = false
-local bar = Kit.frame({ Parent = barRoot, Name = "Buttons", Position = UDim2.fromOffset(8, 42), Size = UDim2.fromOffset(4 * BUTTON_W + 3 * GAP, 2 * BUTTON_H + 8) })
+local bar = Kit.frame({ Parent = barRoot, Name = "Buttons", Position = UDim2.fromOffset(8, 42), Size = UDim2.fromOffset(4 * BUTTON_W + 3 * GAP, 3 * BUTTON_H + 16) })
 local dots: { [string]: Frame } = {}
 
 local openScreen: (entry: Entry) -> ()
@@ -77,6 +77,29 @@ for index, entry in ENTRIES do
 	dots[entry.key] = Ui.hex({ Parent = button, Name = "Ready", Px = 18, Cracked = false, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -8, 0, 4), ZIndex = 6, Visible = false })
 end
+
+-- SIT OUT: stay in the lobby (and in the menus) while the others play. Off again with one tap.
+local function sittingOut(): boolean
+	return player:GetAttribute("GW_SitOut") == true
+end
+local sitButton, sitLabel
+sitButton, sitLabel = Ui.button({
+	Parent = bar, Name = "SitOut", Text = "SIT OUT: OFF", TextSize = 14, Color = T.Paper,
+	Position = UDim2.fromOffset(0, 2 * (BUTTON_H + 8)), Size = UDim2.fromOffset(2 * BUTTON_W + GAP, BUTTON_H), Tilt = -1,
+	OnClick = function()
+		local want = not sittingOut()
+		Kit.call(sitButton, "lobby.sitOut", { on = want }, function(ok)
+			if ok then
+				Ui.toast(if want then "Sitting out. Take your time in the menus!" else "Back in! You join the next round.")
+			end
+		end)
+	end,
+})
+local function refreshSit()
+	sitLabel.Text = if sittingOut() then "SIT OUT: ON" else "SIT OUT: OFF"
+end
+player:GetAttributeChangedSignal("GW_SitOut"):Connect(refreshSit)
+refreshSit()
 
 local function setDot(key: string, on: boolean)
 	local dot = dots[key]
@@ -222,10 +245,20 @@ local dailyAsked = 0
 local function refresh()
 	-- Not over the winner banner either: it uses the same strip of the screen for a few seconds.
 	local banner = player:GetAttribute("GW_Banner")
-	local show = inLobby() and not spinIsUp() and (typeof(banner) ~= "string" or banner == "" or current ~= nil)
-	barRoot.Visible = show
-	if not show and current then
-		closeScreen()
+	local noBanner = typeof(banner) ~= "string" or banner == ""
+	barRoot.Visible = inLobby() and not spinIsUp() and (noBanner or current ~= nil)
+	if current then
+		-- An open screen stays open through the spin. It only closes when the player is about to
+		-- be placed in a round (1 s before), or is already out of the lobby.
+		local ends = player:GetAttribute("GW_PhaseEnds")
+		local soon = not sittingOut() and player:GetAttribute("GW_Phase") == "intermission"
+			and typeof(ends) == "number" and ends > 0 and ends - Ui.serverNow() <= 1
+		if soon then
+			closeScreen()
+			Ui.toast("Round starting!")
+		elseif not inLobby() then
+			closeScreen()
+		end
 	end
 	-- The daily summary is only re-sent with a profile change: ask once when the UTC day turns.
 	local resetAt = Kit.num(Kit.tbl(Ui.profile().dailyView).resetAt)
@@ -237,10 +270,12 @@ end
 
 player:GetAttributeChangedSignal("GW_State"):Connect(refresh)
 Ui.onRemote("Spin", function()
+	-- The spin never closes an open screen (a confirm or a Roblox prompt may be up): say so instead.
 	if current then
-		closeScreen()
+		subLabel.Text = "A round starts soon. Close this to pick your item, or SIT OUT."
+	else
+		barRoot.Visible = false
 	end
-	barRoot.Visible = false
 end)
 task.spawn(function()
 	while true do
@@ -249,14 +284,32 @@ task.spawn(function()
 	end
 end)
 
+-- First round ever: three short hints, once, as toasts (they wait while the spin cards are up).
+local hinted = false
+local function starterHints()
+	if hinted or Ui.profile().tutorialDone ~= false then
+		return
+	end
+	if player:GetAttribute("GW_State") == "alive" then
+		hinted = true
+		Ui.toast("Win by making everyone else fall!")
+		Ui.toast("Tap the big button to use your item.")
+		Ui.toast("You have 2 lives. After that you haunt the others as a ghost!")
+	end
+end
+player:GetAttributeChangedSignal("GW_State"):Connect(starterHints)
+
 local greeted = false
 Ui.onProfile(function(view)
 	refreshDots(view)
 	walletLabel.Text = string.format("Coins %s   Shards %s   Tickets %s", Kit.fmt(view.coins), Kit.fmt(Kit.tbl(view.shards).any), Kit.fmt(view.spinTickets))
 	if not greeted then
 		greeted = true
-		if Kit.num(Kit.tbl(view.dailyView).ready) > 0 then
-			Ui.toast("Your daily goodies are ready. Tap BOUNTIES in the lobby whenever you like!")
+		-- Not for a brand-new player (the starter round comes first), and never over the spin cards.
+		if Kit.num(Kit.tbl(view.dailyView).ready) > 0 and view.tutorialDone == true then
+			task.delay(4, function()
+				Ui.toast("Your daily goodies are ready. Tap BOUNTIES in the lobby whenever you like!")
+			end)
 		end
 	end
 end)

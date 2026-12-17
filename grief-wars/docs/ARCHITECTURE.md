@@ -54,7 +54,20 @@ Actions.register("garden.plant", function(player, args)
 end)
 ```
 Client side: `local ok, data = Remotes.request():InvokeServer("garden.plant", { plot = 1 })`.
-Already registered: `board.get`, `pass.info`, `pass.claim`, `settings.set`, `mode.set`, `server.info`.
+All registered actions (exact arguments and replies for garden, daily and shop are in `GARDEN.md`, for the store in `STORE.md`):
+
+| Group | Actions | Module |
+| --- | --- | --- |
+| Lobby and server | `lobby.sitOut`, `mode.set`, `server.info` | `Main.server.luau` |
+| Progress | `board.get`, `pass.info`, `pass.claim`, `settings.set` | `Progress.luau` |
+| Daily | `daily.get`, `daily.claimLogin`, `daily.spin`, `daily.claimBounty` | `Daily.luau` |
+| Coin shop | `shop.get`, `shop.buy` | `Daily.luau` |
+| Garden | `garden.get`, `garden.plant`, `garden.harvest`, `garden.harvestAll`, `garden.buyPlot`, `garden.placeTrap`, `garden.removeTrap`, `garden.visitList`, `garden.water`, `garden.gift`, `garden.raidPreview`, `garden.raid`, `garden.revenge`, `garden.setRaids` | `Garden.luau` |
+| Store | `store.get`, `store.intent`, `store.redeem`, `capsule.open`, `cosmetic.equip`, `cosmetic.buy`, `shards.exchange` | `Store.luau` |
+
+- `lobby.sitOut { on = boolean }` sets the player attribute `GW_SitOut`. A sitting-out player is skipped when a round is filled, gets no spin, and keeps `GW_State = "lobby"`, so the menus stay usable. Refused during the starter round and while in a round. Not saved: off again on rejoin. Switching it on drops the spin already offered for the coming round, and no new spin is offered in that intermission.
+- `board.get` answers `{ server, griefs, streak }`. `server` rows are `{ name, griefs, streak }` (players in this server, most griefs first). `griefs` and `streak` are the global boards, rows `{ rank, name, value }`.
+- The Profile view also carries `tutorialDone` (false until the starter round is finished).
 
 ### Progress API
 - `Progress.listen(function(player, event, amount))`: events are `"round"`, `"grief"`, `"ghostGrief"`, `"win"`, `"coins"`. Not fired in private servers or chaos rounds (except `"coins"`).
@@ -100,6 +113,7 @@ Set on the Player object by the server:
 | `GW_D_stun`, `GW_D_slow`, `GW_D_blind`, `GW_D_invert`, `GW_D_freeze`, `GW_D_walk` | server time each debuff ends (0 = none) |
 | `GW_WalkDir` | Vector3: direction a mind-controlled player must walk while `GW_D_walk` is active |
 | `GW_Team` | team number in team modes, 0 in solo |
+| `GW_SitOut` | true while the player sits out rounds (set by `lobby.sitOut`) |
 | `GW_Chaos`, `GW_Mode` | this round's chaos modifier (`""` if none) and the server's mode |
 
 The server already enforces stun, slow and freeze. The client must apply `invert` (flip the move direction), `walk` (move along `GW_WalkDir`) and `blind` (a silly overlay that still shows the player's own feet; never a black screen).

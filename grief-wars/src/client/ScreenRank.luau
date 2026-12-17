@@ -131,7 +131,7 @@ local function rightSide(root: Frame)
 			end, "No win streaks on the board yet.")
 		end
 	end
-	local pick = Kit.tabs({ Parent = side, Names = { "HERE", "MOST GRIEFS", "WIN STREAK" }, Width = 94, TextSize = 14, OnPick = function(index: number)
+	local pick = Kit.tabs({ Parent = side, Names = { "HERE", "GRIEFS", "WIN STREAK" }, Width = 94, TextSize = 14, OnPick = function(index: number)
 		tab = index
 		show()
 	end })

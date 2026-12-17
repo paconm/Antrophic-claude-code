@@ -52,8 +52,11 @@ local function percent(value: any): string
 	return if typeof(value) == "number" then string.format("%.4g%%", value) else "?"
 end
 
+local awaitingReroll = false
+
 local function close()
 	isOpen = false
+	Ui.toastHold = false
 	gui.Visible = false
 	content:ClearAllChildren()
 	fxLayer:ClearAllChildren()
@@ -66,13 +69,21 @@ local function lockIn(choice: { [string]: any }, button: GuiObject)
 	if picked or not isOpen then
 		return
 	end
+	-- After REROLL the old cards are stale: the server would apply the tap to the new ones.
+	if awaitingReroll and choice.kind == "card" then
+		return
+	end
 	picked = true
 	Sfx.vary("card_pick")
 	task.spawn(Ui.fire, "PickItem", choice)
 	for _, other in cardButtons do
 		if other ~= button then
-			local shrink = Instance.new("UIScale")
-			shrink.Parent = other
+			-- Reuse the pop scale when the card has one: two UIScales on one object fight.
+			local shrink = other:FindFirstChild("PopScale") or other:FindFirstChildOfClass("UIScale")
+			if not shrink then
+				shrink = Instance.new("UIScale")
+				shrink.Parent = other
+			end
 			Ui.tween(shrink, 0.15, { Scale = 0.9 })
 		end
 	end
@@ -86,6 +97,16 @@ local function lockIn(choice: { [string]: any }, button: GuiObject)
 			close()
 		end
 	end)
+end
+
+-- Long texts shrink (never below 11) so the whole line can be read; "..." only as a last resort.
+local function shrinkToFit(label: TextLabel)
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 14
+	limit.MinTextSize = 11
+	limit.Parent = label
+	label.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
 -- One item card. The whole card is the touch target.
@@ -115,11 +136,11 @@ local function card(parent: Instance, info: { [string]: any }, width: number, ti
 		Stroke = 0, XAlign = Enum.TextXAlignment.Left })
 	Ui.label({ Parent = typeRow, Text = "LV " .. tostring(info.level or 1), TextSize = 14, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Right })
 	local desc = Ui.label({ Parent = face, Text = tostring(info.desc or ""), Body = true, Wrap = true, XAlign = Enum.TextXAlignment.Left,
-		YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 4 })
-	desc.TextTruncate = Enum.TextTruncate.AtEnd
+		YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 4 })
+	shrinkToFit(desc)
 	local counter = Ui.label({ Parent = face, Text = "Beat it: " .. tostring(info.counter or "?"), Body = true, Wrap = true, Color = T.Desk,
-		XAlign = Enum.TextXAlignment.Left, YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5 })
-	counter.TextTruncate = Enum.TextTruncate.AtEnd
+		XAlign = Enum.TextXAlignment.Left, YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5 })
+	shrinkToFit(counter)
 	if tagText then
 		local tagHolder, tagFace = Ui.sticker({ Parent = button, Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -9),
 			Size = UDim2.fromOffset(58, 22), Color = T.Slime, Tilt = 6, Stroke = 3, Shadow = 3, ZIndex = 8 })
@@ -135,6 +156,7 @@ local function card(parent: Instance, info: { [string]: any }, width: number, ti
 end
 
 local function build(offer: { [string]: any })
+	awaitingReroll = false
 	content:ClearAllChildren()
 	table.clear(cardButtons)
 	local rarity: string = offer.rarity
@@ -171,7 +193,7 @@ local function build(offer: { [string]: any })
 	local cards: { any } = if typeof(offer.cards) == "table" then offer.cards else {}
 	local kept = if typeof(offer.kept) == "table" then offer.kept else nil
 	local count = #cards + (if kept then 1 else 0)
-	local width = if count >= 4 then 136 else 150
+	local width = if count >= 4 then 136 else 184 -- three cards use the full row, so the texts fit
 	local cardRow = Instance.new("Frame")
 	cardRow.Name = "Cards"
 	cardRow.BackgroundTransparency = 1
@@ -246,6 +268,7 @@ local function build(offer: { [string]: any })
 				if not picked and isOpen then
 					Sfx.vary("reroll")
 					reroll.Visible = false -- one reroll per spin; the server sends the new cards
+					awaitingReroll = true
 					task.spawn(Ui.fire, "PickItem", { kind = "reroll" })
 				end
 			end })
@@ -296,6 +319,7 @@ Ui.onRemote("Spin", function(offer)
 	end
 	close()
 	isOpen, picked = true, false
+	Ui.toastHold = true
 	shownRarity = offer.rarity
 	openPhase = player:GetAttribute("GW_Phase")
 	deadline = os.clock() + (if typeof(offer.pickTime) == "number" then offer.pickTime else 8)

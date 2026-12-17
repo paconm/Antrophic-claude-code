@@ -240,7 +240,7 @@ local function buildRobux(body: Frame, data: { [string]: any }, keepY: number?)
 			else
 				local label = sideButton(face, "BUY", 8, nil, function()
 					Buy.confirm(layer, { Name = "the paid pass track", Kind = "product", Id = paidPass.productId, Intent = { kind = "pass" },
-						Grants = { Kit.str(paidPass.desc), lasts .. " Rewards you have not claimed by then are gone." } })
+						Grants = { Kit.str(paidPass.desc), lasts .. " Unclaimed rewards are added for you when the season ends." } })
 				end)
 				Buy.label(label, "product", paidPass.productId)
 			end

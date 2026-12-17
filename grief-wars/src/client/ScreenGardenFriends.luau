@@ -35,6 +35,24 @@ local topBox: Frame? = nil
 local logScroll: ScrollingFrame? = nil
 local listScroll: ScrollingFrame? = nil
 local players: { any }? = nil
+local friendIds: { number }? = nil -- online friends as this phone knows them; the server checks each one
+
+-- The server may not be able to read a player's online friends, so the phone sends the ids.
+local function fetchFriendIds()
+	local ids: { number } = {}
+	local ok, list = pcall(function()
+		return game:GetService("Players").LocalPlayer:GetFriendsOnline(50)
+	end)
+	if ok and typeof(list) == "table" then
+		for _, friend in list do
+			local id = typeof(friend) == "table" and friend.VisitorId
+			if typeof(id) == "number" and #ids < 50 then
+				table.insert(ids, id)
+			end
+		end
+	end
+	friendIds = ids
+end
 local drawTop: () -> ()
 local drawLog: () -> ()
 local drawList: () -> ()
@@ -159,7 +177,7 @@ drawTop = function()
 			local lines = if on
 				then { "A No Raids sign goes up: nobody can raid your garden, and you cannot raid either.", "Taking the sign down later means waiting 24 hours before you can raid again." }
 				else { "Others can nibble your coin crops again, but never more than 20% in a day, and your traps still work.", "You can raid again after 24 hours." }
-			Kit.confirm(where, { Title = if on then "Switch raids off?" else "Switch raids back on?", Lines = lines, Yes = if on then "SIGN UP" else "SIGN DOWN", No = "CANCEL",
+			Kit.confirm(where, { Title = if on then "Switch raids off?" else "Switch raids back on?", Lines = lines, Yes = if on then "PUT SIGN UP" else "TAKE SIGN DOWN", No = "CANCEL",
 				OnYes = function()
 					Kit.call(nil, "garden.setRaids", { on = not on }, function(ok)
 						if ok then
@@ -273,7 +291,7 @@ local function loadList()
 		return
 	end
 	local status = Kit.text({ Parent = scroll, Text = "Peeking over the fences...", Color = T.Desk, Size = UDim2.new(1, -4, 0, 40) })
-	local started = not Kit.isBusy() and visitCall(nil, "garden.visitList", nil, function(ok, data)
+	local started = not Kit.isBusy() and visitCall(nil, "garden.visitList", { friends = friendIds or {} }, function(ok, data)
 		if mine ~= buildId or not scroll.Parent then
 			return
 		end
@@ -305,7 +323,13 @@ function Friends.build(body: Frame, overLayer: Instance, data: { [string]: any }
 	logScroll = Kit.scroller({ Parent = body, Name = "Log", Position = UDim2.fromOffset(338, 72), Size = UDim2.new(1, -338, 1, -72), Gap = 5 })
 	drawTop()
 	drawLog()
-	loadList()
+	local mine = buildId
+	task.spawn(function()
+		fetchFriendIds() -- may wait a moment; the list loads right after
+		if mine == buildId then
+			loadList()
+		end
+	end)
 end
 
 -- Fresh garden.get numbers: redraw the sign, the counters and the log; keep the visit list.

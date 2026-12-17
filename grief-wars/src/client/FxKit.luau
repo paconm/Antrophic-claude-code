@@ -150,7 +150,9 @@ function Kit.burst(position: Vector3, color: Color3, count: number, speed: numbe
 end
 
 function Kit.light(position: Vector3, color: Color3, brightness: number, range: number, seconds: number)
-	if Ui.reduced() or liveLights >= MAX_LIGHTS then
+	-- When the pool is over half used (several griefs at once) the extra layers are thinned,
+	-- so the main layer of the newest effect is never the one that gets dropped.
+	if Ui.reduced() or liveLights >= MAX_LIGHTS or liveParts > MAX_PARTS / 2 then
 		return
 	end
 	local host = Kit.part(Enum.PartType.Block, Vector3.one * 0.2, CFrame.new(position), color, 1)
@@ -174,6 +176,9 @@ end
 function Kit.chunks(position: Vector3, color: Color3, count: number)
 	if Ui.reduced() then
 		return
+	end
+	if liveParts > MAX_PARTS / 2 then
+		count = math.ceil(count / 3)
 	end
 	for _ = 1, count do
 		local size = rng:NextNumber(0.7, 1.4)

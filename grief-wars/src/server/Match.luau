@@ -1458,7 +1458,7 @@ function Match.run(self: Match): string?
 	award(mostGriefs, "Most Griefs")
 	award(lastOut, "So Close")
 	if firstOut and firstOut.griefs == 0 then
-		award(firstOut, "Biggest Fail")
+		award(firstOut, "Biggest Oops")
 	end
 
 	self.phase = "ended"

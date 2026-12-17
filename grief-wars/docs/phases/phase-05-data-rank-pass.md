@@ -10,7 +10,7 @@ Progress survives leaving the game, and points start to matter outside the round
 - Leaderboards: per server and global, for most griefs and longest win streak. Bot griefs never reach the global boards.
 - Battle pass with a free and a paid track, driven by XP from points. The paid track is only switched on in Phase 8.
 - Coins as a separate currency. Sources from the brief: coin tiles in the arena, ghost griefs, daily bounties, the base, streak bonuses. Two more proposed sources:
-  1. **Round awards**: after each round, small coin prizes for funny titles (Most Griefs, Longest Survivor, Biggest Fail).
+  1. **Round awards**: after each round, small coin prizes for funny titles (Most Griefs, Longest Survivor, Biggest Oops).
   2. **Outlast pay**: a few coins for every participant you outlive, so careful players earn too.
 - Coin tiles (proposed design): marked tiles that pay when stepped on and break faster than normal tiles, which is what makes them risky.
 - Streak bonus (proposed reading): extra coins for a win streak. The login streak is a separate thing in Phase 6.
