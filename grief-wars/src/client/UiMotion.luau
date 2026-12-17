@@ -42,6 +42,46 @@ function Motion.pop(instance: GuiObject, delay: number?)
 	end
 end
 
+-- Leaving: the reverse of pop, 0.15 s, then done() (hide or destroy there). Reduced: at once.
+function Motion.shrink(instance: GuiObject, done: () -> ())
+	if Data.reduced() then
+		done()
+		return
+	end
+	local found = instance:FindFirstChild("PopScale")
+	local scale: UIScale = if found and found:IsA("UIScale") then found else Instance.new("UIScale")
+	scale.Name = "PopScale"
+	scale.Parent = instance
+	local tween = Motion.tween(scale, 0.15, { Scale = 0.85 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween.Completed:Once(function(state)
+		done()
+		if state == Enum.PlaybackState.Completed then
+			scale.Scale = 1 -- (cancelled: a new pop already owns the scale)
+		end
+	end)
+end
+
+-- Numbers count up to their value (0.4 s) instead of jumping. Reduced: they jump.
+function Motion.count(label: TextLabel, from: number, to: number, format: ((n: number) -> string)?)
+	local function text(n: number): string
+		return if format then format(n) else tostring(n)
+	end
+	if Data.reduced() or from == to then
+		label.Text = text(to)
+		return
+	end
+	label:SetAttribute("CountTo", to)
+	task.spawn(function()
+		for step = 1, 10 do
+			if not label.Parent or label:GetAttribute("CountTo") ~= to then
+				return -- gone, or a newer count took over
+			end
+			label.Text = text(math.floor(from + (to - from) * step / 10 + 0.5))
+			task.wait(0.04)
+		end
+	end)
+end
+
 local wobblers: { [GuiObject]: { base: number, degrees: number, period: number, phase: number, on: boolean } } = {}
 local wasStill = false
 RunService.Heartbeat:Connect(function()

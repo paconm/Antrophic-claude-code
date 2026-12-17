@@ -172,3 +172,91 @@ Left open:
 | Several attribute reads per frame in HUD and debuffs | Low cost; change if frame time is tight |
 | All sound ids and all product and pass ids are 0 | The game is silent and nothing can be bought until they are filled |
 | Chaos is no longer announced in the lobby | The tag only shows in the round; add a lobby line if wanted |
+
+## Sound pass
+
+- All sound ids stay 0: audio can only get an id when the owner uploads it. Nothing was downloaded, generated, uploaded or bought.
+- One table at the top of `src/client/Sfx.luau` holds every id; a cue with several variations plays whichever of them have an id, so one upload per cue is enough to start.
+- No existing cue was renamed or removed; `Sfx.play`, `Sfx.vary` and `Sfx.setEnabled` keep their old meaning. Both now take an optional fourth argument, a pitch multiplier.
+- Four buses: UI 0.70, Game 1.00, Items 0.85, Music 0.40. The SOUND EFFECTS switch mutes the first three; MUSIC has its own switch.
+- 12 voices at once (was 10), to match the budget in `EFFECTS_AND_SOUND.md`. Each cue also has its own limit.
+- Priority 5 to 1: done to you and telegraphs, what you did, UI and stings, other players' hits, tiles. A full mix gives up its lowest, oldest voice.
+- World sounds beyond 40 studs lose one priority step; beyond their far distance (tiles 80, items 120, telegraphs 140 to 160) they are not started.
+- A repeat of the same cue within 0.03 s is dropped (0.04 s for tiles), so big tile breaks ripple instead of stacking.
+- Each cue is one pre-mixed file. Only three tails are separate cues fired by their parent: `boom_tail` (140 ms after `warn_boom`), `trap_slide` (60 ms after `trap_snap`), and the existing `grief_voice` and `grief_tail`.
+- No sub-bass layer anywhere: phone speakers drop it. The knock around 250 Hz carries big hits.
+- Hit-stop ducking is done by the personal stings: `you_griefed`, `multi` and `you_fell` dip the Items and Music buses. Griefs between other players duck nothing.
+- The spin slam dips Music to 25% and the Legendary and Mythic stingers dip it further and longer. UI taps duck nothing.
+- Coins climb one semitone per coin within 1.5 s (up to 7), the spin wobble one semitone per shake, multi-griefs two semitones per step.
+- Rarity tier on an item use is a sweetener on top (`Sfx.tier`, Epic and up), not separate files per item and rarity.
+- `windup` is one 1.0 s riser; the caller should pass pitch `1 / delay` so it tops out on the landing. Not wired yet, so it is 0.2 s off on 0.8 s and 1.2 s items.
+- Falling is a slide whistle and a puff. No scream, no thud, no sad trombone on a lost round.
+- Garden and capsule sounds ride the UI bus because they are menu screens.
+- Music is optional and has no cues wired; three loop slots exist (`music_lobby`, `music_round`, `music_goo`).
+- Sounds are preloaded in the background, most important first, six at a time. With no ids it does nothing.
+- 59 new cue names (104 new id slots, 239 in all) were added with id 0. Most are not called by any client script yet; the list is in `docs/SOUNDS.md`, part 5.
+- The MUSIC setting is not passed to the sound module yet: `UiData.luau` needs `Sfx.applySettings(settings)` in place of its `Sfx.setEnabled` line.
+- Candidate sounds come from 15 free keyless searches in SFXMint (CC0, AI-generated). They were picked from descriptions only and have not been listened to. Any that ship must be logged in `docs/SOUNDS.md` and disclosed as AI-generated where a store asks.
+- Realistic slaps, bomb whistles and horror-tagged whooshes from the library were rejected by name as wrong for the tone.
+- `docs/SOUNDS.md` is the sound record (source, licence, AI or not, asset id) in place of an `ASSETS.md` entry per file.
+
+## Map pass
+| Decision | Where |
+| --- | --- |
+| Arena 1 is built as "Snack Stack" without waiting for the owner's confirmation of the theme | `Config.Theme`, `ArenaTheme.luau` |
+| Layer colours top to bottom: cream, mint, blueberry, strawberry (pale and cool, so warnings and goo stand out) | `Config.Theme.LayerColors` |
+| Permanent tiles: dark chocolate, twice as thick, raised cream ring | `ArenaTheme.tile` |
+| Coin tiles get a gold plate under the coin; it disappears with the coin | `ArenaTheme.coin` |
+| The goo stays green ("lime jelly"), not cheese orange: orange clashes with the wobble warning and the Alert colour | `Config.Colors.Hazard` |
+| The goo is a solid round block with a bright lip, no longer see-through | `ArenaTheme.goo` |
+| A tile is one collidable disc plus two visual slabs (was three collidable slabs); collision is up to 0.6 studs short at the corners | `ArenaTheme.tile` |
+| Round one-part tiles exist as a switch for weak phones, off by default | `Config.Theme.VisualSlabs` |
+| Landmarks: pancake tower west, milk glass north, cheese wedge south, lobby board east; all 150 studs past the largest rim | `ArenaTheme.backdrop` |
+| The backdrop is built once per server, not per round; starter arenas share the counter but get no landmarks of their own | `Lobby.world` |
+| Lobby keeps its place and size; it is dressed in the UI palette (paper, ink, slime) with invisible 16-stud walls | `Lobby.luau` |
+| Players spawn facing the arena; the gate text is "NEXT ROUND THIS WAY" | `Lobby.build` |
+| Midday light, light haze, small colour grade; no bloom, sun rays or depth of field; no Sky object | `ArenaTheme.lighting` |
+| The arena is still built in one frame at round start | `Arena.new` |
+
+## UI polish pass (HUD and menus)
+| Decision | Where |
+| --- | --- |
+| One UI scale from the notch-safe size (667 × 375 always fits; floor 0.85); HUD in the top-bar-safe area, spin and menus notch-safe and full height | `client/UiScreen.luau` |
+| All colours, fonts, text sizes, outline weights and the DisplayOrder table live in one module | `client/UiTheme.luau` (`Ui.Theme`, `Ui.Layers`) |
+| Prompts follow the last input used, never the screen size | `client/UiInput.luau` |
+| The item and pickup buttons are placed from Roblox's real jump button (phone default until it exists); pickup slot grew from 56 to 60 px | `client/HudKit.luau`, `Hud.client.luau` |
+| The chaos tag hides 8 s into a round; the winner banner is 248 wide and the kill feed 200 wide so they never overlap | `Hud.client.luau`, `Feed.client.luau` |
+| Spin cards never shrink text: wider cards (200 px), the "how to beat it" line moved to a "?" detail sticker; one tap still picks | `client/SpinCards.luau`, `SpinScreen.client.luau` |
+| Spin keys: 1 2 3 (4 = kept) pick, R rerolls; a gamepad starts on the middle card | `SpinScreen.client.luau` |
+| Lobby: 8 buttons in a grid; BOUNTIES is labelled DAILY; the Slime (primary) button is the one with something ready, else ITEMS; SIT OUT moved to the bottom-centre as a quiet button | `Menu.client.luau` |
+| Esc / B close the top pop-up first, then the screen; a gamepad lands on CANCEL in every confirm, never on BUY | `client/MenuConfirm.luau` |
+| The menu panel scales down (to 0.7 at most) instead of leaving a small screen | `Menu.client.luau` |
+| Text sizes reduced to six steps (14, 16, 18, 22, 28, 38); table cells may shrink to 12, not 11 | `UiTheme.luau`, `MenuKit.fit` |
+| Files split for size: `UiScreen`, `UiToast`, `UiInput`, `UiTheme`, `HudKit`, `HudCore.client` (Knock / Settle / core-gui switches), `SpinCards`, `MenuConfirm` | `src/client` |
+| Still open: at 568 × 320 a 48 px target is 41 real px and 14 px text is 12; fixing it needs a separate small-phone layout | `scratchpad/ui/audit.py` |
+
+## Effects pass
+
+- No Fx payload kind lacked a handler (`use`, `projectile`, `warn`, `trap`, `swap`, `coin`, `grief`). What was missing was per item kind: cone, global, buff, trap arming and roamers had no telegraph or landing of their own. They are now drawn on the client from the `use` event plus `ItemDefs`, so the remote contract is unchanged.
+- Every item's effect is data: effect kind + rarity + one row in `FxStyle.ITEMS` (own colour, prop, verb) + the hints in `ItemDefs` (delay, radius, range, angle, pattern, debuff). An item without a row still gets its kind's default and one warning.
+- Telegraphs are drawn with plain parts and are never thinned by quality, distance to the user or reduced effects. Decoration stops 30 parts before the pool cap so a telegraph always finds a part.
+- A telegraph fills from the centre to the rim (a cylinder cannot be hollow without a mesh); the spec says edge to centre. The beat is the same: full means it lands.
+- A `warn` without a delay used to "land" after 0.6 s. Now a breaker lands after the 0.25 s item break time and a blast lands at once.
+- Line breakers are drawn as a strip over the exact tiles. The server's `warn` radius for a line is a circle up to 68 studs wide, which would have told players to run from safe tiles. The aim comes from the `use` event just before it.
+- Ring breakers show a paper-coloured safe middle. Breaks through several layers show the outline on each lower layer.
+- Cone and global items have no `warn` event, so the client telegraphs them: a fan on the floor, and for global items a countdown on the head and feet of everyone who will be hit.
+- Telegraph ranges use the user's `GW_ItemLevel` when it is readable, so a levelled item is never drawn too small. A pickup used by a levelled player is then drawn slightly too large, which is the safe side.
+- Debuff marks, ghost pushes, ghost tile shakes, life lost and respawn protection are read from replicated player attributes and the `ForceField`; the server sends nothing new. Bots have no attributes, so their debuff mark only pops at the hit.
+- Tile drops use `Arena.ChildRemoved` and a pooled stand-in that falls and fades in 0.3 s, so a hole is never hidden longer than that. A stand-in is a round slab, not a hex, until the hex mesh exists.
+- "Whose break is this tile" is answered on the client: landings register a zone for 1.2 s and tiles removed inside it wear that item's rarity colour.
+- Long-lived zones (traps, roamers, the giant's aura) are flat, see-through discs with a dark rim, 0.1 studs thick, so feet and holes stay visible. Puddle items hide the server's ball and are the floor zone itself.
+- Divine keeps its colour from `Config.RarityColors` (teal) for rings, emblem and telegraph. Black and gold is added on top as a dark heart, gold column, gold rays and dark shards. Open for the owner: if Divine should be black and gold everywhere, change `Config.RarityColors.Divine` and the UI follows.
+- The rarity shape appears twice in an effect: exactly, as an ink-outlined sticker emblem (the UI's own shapes on a billboard), and roughly, as the debris part shape.
+- Screen shake uses the spec's three sizes (0.05, 0.12, 0.25 studs). Only players involved or within 40 studs feel it; the strength falls with distance.
+- At most one screen tint a second, 25% at most, 0.1 s; only Mythic and Divine landings and the camera-flash items use it.
+- Quality has three steps: reduced (the setting), low (Roblox graphics level 1 to 3 or under 40 fps for 3 s) and normal.
+- The win moment and multi-griefs are built as a vertical stack on the player (column, climbing rings, card above the head, confetti in one column) so a 9:16 crop keeps all of it.
+- On a win every camera follows the winner for 2.9 s by switching the camera subject, then returns. Skipped with reduced effects and for the winner.
+- The goo is drawn solid on the client with a bright top line and a dark band; the server part stays as it is.
+- The client tilts and sinks breaking tiles locally (4 degrees, 0.2 studs) until the server removes them; with reduced effects it does not.
+- Files: `Fx.client` (events), `FxStyle` (items), `FxWarn` (telegraphs, landings), `FxMarks` (emblems, marks, cards), `FxWorld` (pickups, traps, roamers), `FxArena` (tiles, goo), `FxPlayers` (debuffs, ghosts, respawn, win), `FxKit`, `FxBudget`, `FxScreen`. All under 450 lines.

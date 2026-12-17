@@ -147,7 +147,7 @@ local function giftFlow(userId: number, name: string)
 				local giftName = Kit.str(Kit.tbl(gift).name, "Gift")
 				local column, line = count % 2, count // 2
 				count += 1
-				Kit.button({ Parent = face, Text = giftName, TextSize = 14, Position = UDim2.fromOffset(16 + column * (half + 8), y + line * 54), Size = UDim2.fromOffset(half, 48),
+				Kit.button({ Parent = face, Text = giftName, TextSize = T.Text.Small, Position = UDim2.fromOffset(16 + column * (half + 8), y + line * 54), Size = UDim2.fromOffset(half, 48),
 					OnClick = function()
 						close()
 						visitCall(nil, "garden.gift", { userId = userId, gift = gift.id }, function(ok)
@@ -171,7 +171,7 @@ drawTop = function()
 	end
 	Kit.clear(box)
 	local on = garden.raidsOn ~= false
-	Kit.button({ Parent = box, Text = if on then "RAIDS: ON" else "RAIDS: OFF", TextSize = 15, Color = if on then T.Slime else T.Paper, Size = UDim2.fromOffset(140, 48), Tilt = -1,
+	Kit.button({ Parent = box, Text = if on then "RAIDS: ON" else "RAIDS: OFF", TextSize = T.Text.Button, Color = if on then T.Slime else T.Paper, Size = UDim2.fromOffset(140, T.Tap), Tilt = -1,
 		OnClick = function()
 			local where: Instance = layer or box
 			local lines = if on
@@ -208,10 +208,10 @@ drawLog = function()
 			text ..= " (" .. ago(now - Kit.num(entry.at)) .. ")"
 			local height = Kit.textHeight(text, 190)
 			local revenge = entry.canRevenge == true and typeof(entry.userId) == "number" and typeof(entry.index) == "number"
-			local face = Kit.row(scroll, height + 10 + (if revenge then 52 else 0), order, { Stroke = 2, Shadow = 2 })
+			local face = Kit.row(scroll, height + 10 + (if revenge then 52 else 0), order, { Stroke = T.Stroke.Thin, Shadow = 2 })
 			Kit.text({ Parent = face, Text = text, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(190, height) })
 			if revenge then
-				Kit.button({ Parent = face, Text = "REVENGE", TextSize = 15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(130, 48),
+				Kit.button({ Parent = face, Text = "REVENGE", TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(130, T.Tap),
 					OnClick = function(button: Instance)
 						raidFlow(button, entry.userId, entry.index)
 					end })
@@ -245,13 +245,13 @@ drawList = function()
 			local friend = other.friend == true
 			local raidable = has and other.raidsOn == true and canRaid
 			local face = Kit.row(scroll, if (has and friend) or raidable then 80 else 30, order)
-			local title = Kit.head({ Parent = face, Text = name .. (if other.friend == true then "  (friend)" else ""), TextSize = 15, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(0.5, 0, 0, 22) })
+			local title = Kit.head({ Parent = face, Text = name .. (if other.friend == true then "  (friend)" else ""), TextSize = T.Text.Button, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(0.5, 0, 0, 22) })
 			title.TextTruncate = Enum.TextTruncate.AtEnd
 			Kit.text({ Parent = face, Text = info, Wrap = false, Color = T.Desk, XAlign = Enum.TextXAlignment.Right, Position = UDim2.new(0.5, 8, 0, 4), Size = UDim2.new(0.5, -16, 0, 20) })
 			local row = Kit.frame({ Parent = face, Position = UDim2.fromOffset(6, 28), Size = UDim2.new(1, -12, 0, 48) })
 			Kit.list(row, true, 6)
 			if has and friend then
-				Kit.button({ Parent = row, Text = "WATER", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(94, 48), LayoutOrder = 1, Enabled = Kit.num(garden.watersLeft) > 0,
+				Kit.button({ Parent = row, Text = "WATER", TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(94, T.Tap), LayoutOrder = 1, Enabled = Kit.num(garden.watersLeft) > 0,
 					OnClick = function(button: Instance)
 						visitCall(button, "garden.water", { userId = other.userId }, function(ok, result)
 							if ok and typeof(result) == "table" then
@@ -261,13 +261,13 @@ drawList = function()
 							end
 						end)
 					end })
-				Kit.button({ Parent = row, Text = "GIFT", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(94, 48), LayoutOrder = 2,
+				Kit.button({ Parent = row, Text = "GIFT", TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(94, T.Tap), LayoutOrder = 2,
 					OnClick = function()
 						giftFlow(other.userId, name)
 					end })
 			end
 			if raidable then
-				Kit.button({ Parent = row, Text = "RAID", TextSize = 14, Size = UDim2.fromOffset(94, 48), LayoutOrder = 3,
+				Kit.button({ Parent = row, Text = "RAID", TextSize = T.Text.Small, Size = UDim2.fromOffset(94, T.Tap), LayoutOrder = 3,
 					OnClick = function(button: Instance)
 						raidFlow(button, other.userId, nil)
 					end })
@@ -300,7 +300,7 @@ local function loadList()
 			drawList()
 		else
 			Kit.clear(scroll)
-			Kit.button({ Parent = scroll, Text = "LOOK AGAIN", Free = true, Size = UDim2.fromOffset(150, 48), OnClick = loadList })
+			Kit.button({ Parent = scroll, Text = "LOOK AGAIN", Free = true, Size = UDim2.fromOffset(150, T.Tap), OnClick = loadList })
 		end
 	end)
 	if not started then
@@ -319,7 +319,7 @@ function Friends.build(body: Frame, overLayer: Instance, data: { [string]: any }
 	garden = data or {}
 	topBox = Kit.frame({ Parent = body, Name = "Top", Size = UDim2.new(1, 0, 0, 48) })
 	listScroll = Kit.scroller({ Parent = body, Name = "Visits", Position = UDim2.fromOffset(0, 54), Size = UDim2.new(0, 330, 1, -54), Gap = 6 })
-	Kit.head({ Parent = body, Text = "RAID LOG", TextSize = 14, Color = T.Desk, Position = UDim2.fromOffset(342, 54), Size = UDim2.fromOffset(200, 18) })
+	Kit.head({ Parent = body, Text = "RAID LOG", TextSize = T.Text.Small, Color = T.Desk, Position = UDim2.fromOffset(342, 54), Size = UDim2.fromOffset(200, 18) })
 	logScroll = Kit.scroller({ Parent = body, Name = "Log", Position = UDim2.fromOffset(338, 72), Size = UDim2.new(1, -338, 1, -72), Gap = 5 })
 	drawTop()
 	drawLog()

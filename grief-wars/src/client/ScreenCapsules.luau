@@ -64,16 +64,16 @@ local function showResults(overlay: Frame, result: { [string]: any }, done: () -
 	local width = math.max(300, perRow * 106 + 24)
 	local holder, face = Ui.sticker({ Parent = overlay, Name = "Results", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, 44 + lines * 84 + 24 + 62), Tilt = 1, Mark = true })
-	Kit.head({ Parent = face, Text = "YOU GOT", TextSize = 20, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 24) })
+	Kit.head({ Parent = face, Text = "YOU GOT", TextSize = T.Text.Title, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 24) })
 	local startX = (width - (perRow * 106 - 6)) / 2
 	for i = 1, count do
 		local entry = Kit.tbl(results[i])
 		local rarity = Kit.str(entry.rarity, "Common")
 		local duplicate = entry.duplicate == true
-		local tile, tileFace = Ui.sticker({ Parent = face, Name = "Result" .. i, Stroke = 3, Shadow = 3, Tilt = if i % 2 == 0 then 1.5 else -1.5,
+		local tile, tileFace = Ui.sticker({ Parent = face, Name = "Result" .. i, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small, Tilt = if i % 2 == 0 then 1.5 else -1.5,
 			Position = UDim2.fromOffset(startX + ((i - 1) % 5) * 106, 42 + ((i - 1) // 5) * 84), Size = UDim2.fromOffset(100, 76) })
 		Ui.rarityBadge(rarity, { Parent = tileFace, Px = 18, Position = UDim2.fromOffset(4, 4) })
-		Kit.head({ Parent = tileFace, Text = Kit.str(entry.name, "?"), TextSize = 14, Wrap = true, YAlign = Enum.TextYAlignment.Top,
+		Kit.head({ Parent = tileFace, Text = Kit.str(entry.name, "?"), TextSize = T.Text.Small, Wrap = true, YAlign = Enum.TextYAlignment.Top,
 			Position = UDim2.fromOffset(26, 4), Size = UDim2.new(1, -30, 0, 34) })
 		if duplicate then
 			Kit.text({ Parent = tileFace, Text = "Duplicate\n+" .. Kit.fmt(entry.shards) .. " shards", Color = T.Desk, XAlign = Enum.TextXAlignment.Center,
@@ -86,7 +86,7 @@ local function showResults(overlay: Frame, result: { [string]: any }, done: () -
 	local total = Kit.num(result.shardsTotal)
 	Kit.text({ Parent = face, Text = if total > 0 then "Duplicates turned into " .. Kit.fmt(total) .. " shards." else "No duplicates this time.", Wrap = false,
 		XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 42 + lines * 84), Size = UDim2.new(1, 0, 0, 18) })
-	Kit.button({ Parent = face, Text = "OK", Free = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(140, 48), OnClick = function()
+	Kit.button({ Parent = face, Text = "OK", Free = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(140, T.Tap), OnClick = function()
 		overlay:Destroy()
 		done()
 	end })
@@ -184,7 +184,7 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 
 	local function card(capsule: { [string]: any }, x: number, width: number, tilt: number, priceLine: string): Frame
 		local _, face = Ui.sticker({ Parent = body, Name = Kit.str(capsule.kind, "Capsule"), Position = UDim2.fromOffset(x, 4), Size = UDim2.fromOffset(width, 174), Tilt = tilt })
-		Kit.head({ Parent = face, Text = string.upper(Kit.str(capsule.name, "Capsule")), TextSize = 16, Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(width - 20, 22) })
+		Kit.head({ Parent = face, Text = string.upper(Kit.str(capsule.name, "Capsule")), TextSize = T.Text.Button, Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(width - 20, 22) })
 		Kit.text({ Parent = face, Text = priceLine, Wrap = false, Color = T.Desk, XAlign = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(width - 20, 18) })
 		oddsTable(face, capsule, width - 16, UDim2.fromOffset(8, 28))
 		local buttons = Kit.frame({ Parent = face, Name = "Buttons", Position = UDim2.fromOffset(8, 122), Size = UDim2.new(1, -16, 0, 48) })
@@ -199,15 +199,15 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 		local most = math.max(1, math.floor(Kit.num(coin.maxPerOpen, 1)))
 		for order, count in { 1, 10 } do
 			if count <= most then
-				Kit.button({ Parent = buttons, Text = "OPEN " .. count, TextSize = 15, LayoutOrder = order,
-					Size = UDim2.fromOffset(104, 48), OnClick = function(button: Instance)
+				Kit.button({ Parent = buttons, Text = "OPEN " .. count, TextSize = T.Text.Button, LayoutOrder = order,
+					Size = UDim2.fromOffset(104, T.Tap), OnClick = function(button: Instance)
 						if count == 1 then
 							open(button, "coin", count)
 							return
 						end
 						-- A bigger spend asks first.
 						Kit.confirm(layer, { Title = "Open " .. count .. " capsules?", Yes = "OPEN " .. count, No = "CANCEL",
-							Lines = { string.format("That costs %s coins. You get %d random cosmetics with the chances shown on the card.", Kit.fmt(price * count), count) },
+							Lines = { string.format("That costs %s coins. You get %d random cosmetics. The chances are on the card.", Kit.fmt(price * count), count) },
 							OnYes = function()
 								open(button, "coin", count)
 							end })
@@ -222,14 +222,14 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 		local order = 0
 		if owned >= 1 then
 			order += 1
-			Kit.button({ Parent = buttons, Text = "OPEN 1", TextSize = 14, LayoutOrder = order, Size = UDim2.fromOffset(64, 48), OnClick = function(button: Instance)
+			Kit.button({ Parent = buttons, Text = "OPEN 1", TextSize = T.Text.Small, LayoutOrder = order, Size = UDim2.fromOffset(64, T.Tap), OnClick = function(button: Instance)
 				open(button, "robux", 1)
 			end })
 		end
 		local many = math.min(owned, most)
 		if many >= 2 then
 			order += 1
-			Kit.button({ Parent = buttons, Text = "OPEN " .. many, TextSize = 14, LayoutOrder = order, Size = UDim2.fromOffset(66, 48), OnClick = function(button: Instance)
+			Kit.button({ Parent = buttons, Text = "OPEN " .. many, TextSize = T.Text.Small, LayoutOrder = order, Size = UDim2.fromOffset(66, T.Tap), OnClick = function(button: Instance)
 				open(button, "robux", many)
 			end })
 		end
@@ -241,7 +241,7 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 				if product.forSale ~= true then
 					Kit.tag({ Parent = buttons, Text = if amount == 1 then "COMING SOON" else "x" .. amount .. " SOON", LayoutOrder = order })
 				else
-					local _, label = Kit.button({ Parent = buttons, Text = "BUY " .. amount, TextSize = 14, Color = T.Paper, LayoutOrder = order, Size = UDim2.fromOffset(96, 48),
+					local _, label = Kit.button({ Parent = buttons, Text = "BUY " .. amount, TextSize = T.Text.Small, Color = T.Paper, LayoutOrder = order, Size = UDim2.fromOffset(96, T.Tap),
 						OnClick = function()
 							Buy.confirm(layer, { Name = Kit.str(product.name, "Mega Capsule"), Kind = "product", Id = product.productId, Width = 420,
 								Intent = { kind = "capsule", id = key },
@@ -261,7 +261,7 @@ local function capsuleTab(body: Frame, data: { [string]: any })
 		local _, face = Ui.sticker({ Parent = body, Name = "Swap", Position = UDim2.fromOffset(246, 4), Size = UDim2.fromOffset(316, 174), Tilt = 1, Padding = 10 })
 		Kit.text({ Parent = face, Text = string.format("You have %d Mega Capsule%s that cannot be opened on this account. Swap each one for %d shards and pick the cosmetics you like instead.",
 			Kit.num(storeView.capsules), if Kit.num(storeView.capsules) == 1 then "" else "s", value), YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 100) })
-		Kit.button({ Parent = face, Text = "SWAP FOR SHARDS", TextSize = 15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(190, 48),
+		Kit.button({ Parent = face, Text = "SWAP FOR SHARDS", TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(190, T.Tap),
 			OnClick = function(button: Instance)
 				Kit.call(button, "store.redeem", { kind = "capsules" }, function(ok, result)
 					if ok and typeof(result) == "table" then
@@ -310,7 +310,7 @@ local function pickTab(body: Frame, data: { [string]: any }, keepY: number?)
 	task.spawn(function()
 		for _, category in Kit.tbl(defs and defs.Categories) :: { string } do
 			order += 1
-			Kit.head({ Parent = scroll, Text = string.upper(Kit.str(Kit.tbl(defs.CategoryNames)[category], category)), TextSize = 18, Size = UDim2.new(1, -4, 0, 24), LayoutOrder = order })
+			Kit.head({ Parent = scroll, Text = string.upper(Kit.str(Kit.tbl(defs.CategoryNames)[category], category)), TextSize = T.Text.Head, Size = UDim2.new(1, -4, 0, 24), LayoutOrder = order })
 			for _, cosmetic in Kit.tbl(defs.Cosmetics) do
 				local has = owned[cosmetic.id] == true or (cosmetic.source == "vip" and cosmetics.vipTrail == true)
 				if cosmetic.category == category and (has or cosmetic.source == nil) then
@@ -318,8 +318,8 @@ local function pickTab(body: Frame, data: { [string]: any }, keepY: number?)
 					local name, rarity = Kit.str(cosmetic.name, "?"), Kit.str(cosmetic.rarity, "Common")
 					local face = Kit.row(scroll, 56, order)
 					Ui.rarityBadge(rarity, { Parent = face, Px = 20, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) })
-					Kit.head({ Parent = face, Text = name, TextSize = 15, Wrap = true, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -290, 1, 0) })
-					local side = Kit.frame({ Parent = face, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(240, 48) })
+					Kit.head({ Parent = face, Text = name, TextSize = T.Text.Small, Wrap = true, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -290, 1, 0) })
+					local side = Kit.frame({ Parent = face, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(240, T.Tap) })
 					Kit.list(side, true, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 					local live = Kit.tbl(defs.LiveCategories)[category] == true
 					if not live then
@@ -331,7 +331,7 @@ local function pickTab(body: Frame, data: { [string]: any }, keepY: number?)
 					elseif has then
 						local wearing = equipped[category] == cosmetic.id
 						Kit.tag({ Parent = side, Text = if wearing then "WEARING" else "OWNED", Color = T.Slime, LayoutOrder = 1 })
-						Kit.button({ Parent = side, Text = if wearing then "TAKE OFF" else "WEAR", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(104, 48), LayoutOrder = 2,
+						Kit.button({ Parent = side, Text = if wearing then "TAKE OFF" else "WEAR", TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(104, T.Tap), LayoutOrder = 2,
 							OnClick = function(button: Instance)
 								if wearing then
 									act(button, "cosmetic.equip", { id = "", category = category }, name .. " is off.")
@@ -343,7 +343,7 @@ local function pickTab(body: Frame, data: { [string]: any }, keepY: number?)
 						local shards, coins = Kit.num(shardPrices[rarity]), Kit.num(coinPrices[rarity])
 						local function offer(price: number, word: string, action: string, args: { [string]: any }, slot: number)
 							if price > 0 then
-								Kit.button({ Parent = side, Text = Kit.fmt(price) .. " " .. string.upper(word), TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(116, 48), LayoutOrder = slot,
+								Kit.button({ Parent = side, Text = Kit.fmt(price) .. " " .. string.upper(word), TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(116, T.Tap), LayoutOrder = slot,
 									OnClick = function()
 										Kit.confirm(layer, { Title = string.format("Get %s for %s %s?", name, Kit.fmt(price), word), Yes = "GET IT", No = "CANCEL",
 											Lines = { "A cosmetic: it changes how things look, never how a round plays." },

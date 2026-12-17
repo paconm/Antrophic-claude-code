@@ -27,6 +27,10 @@ BUTTONS  Kit.button(props) -> button, label, face       Ui.button that ignores t
          Kit.setEnabled(button, on)
 CONFIRM  Kit.confirm(layer, { Title, Lines, Yes, No?, OnYes?, Build?, Width?, YesColor? }) -> close()
            Our own confirm sticker over its own dimmer. No = nil gives a single OK button.
+           A gamepad lands on the SAFE button (No when there is one), never on the one that spends.
+         Kit.back() -> boolean               closes the top confirm, if any (Esc / B come here first)
+         Kit.onBack(close) -> remove()       other pop-ups (seed picker, capsule reveal) join the same stack
+         Kit.focusFirst(root)                gamepad: select the first button inside root
            Build(face, y, innerWidth, close) -> newY may add rows (an odds table) under the lines.
 SERVER   Kit.call(button?, action, args?, done?, delay?) -> started
            One request at a time for the whole menu: while it is pending every Kit.button is dead,
@@ -56,7 +60,6 @@ Kit.reward, Kit.textHeight, Kit.problem = Text.reward, Text.textHeight, Text.pro
 
 local CLIP_WITH_CANVASGROUP = true
 local BUSY_TIMEOUT = 20 -- a request that never answers must not lock the menu for good
-local MAX_CONFIRM = 330 -- tallest confirm sticker that still fits a 375 px high phone screen
 
 ----------------------------------------------------------------------
 -- Session and server calls
@@ -83,8 +86,13 @@ function Kit.isBusy(): boolean
 	return busyId ~= 0 and os.clock() - busySince < BUSY_TIMEOUT
 end
 
+-- Disabled is visibly different: faded face and text, no shadow; a tap gets the deny sound (Ui.button).
 function Kit.setEnabled(button: Instance, on: boolean)
 	button:SetAttribute("Off", not on)
+	local shadow = button:FindFirstChild("Shadow")
+	if shadow and shadow:IsA("Frame") then
+		shadow.BackgroundTransparency = if on then 0 else 0.7
+	end
 	local face = button:FindFirstChild("Face")
 	if face and face:IsA("Frame") then
 		face.BackgroundTransparency = if on then 0 else 0.6
@@ -208,7 +216,7 @@ function Kit.scroller(p: Props): (ScrollingFrame, GuiObject)
 	scroll.ScrollingDirection = if sideways then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y
 	scroll.ScrollBarThickness = 5
 	scroll.ScrollBarImageColor3 = T.Ink
-	local gap = p.Gap or 8
+	local gap = p.Gap or T.Gap
 	if p.Cell then
 		local grid = Instance.new("UIGridLayout")
 		grid.CellSize = p.Cell
@@ -238,7 +246,7 @@ function Kit.clear(parent: Instance)
 end
 
 function Kit.row(parent: Instance, height: number, order: number, p: Props?): (Frame, Frame)
-	local holder, face = Ui.sticker(with({ Parent = parent, Name = "Row", Size = UDim2.new(1, -4, 0, height), LayoutOrder = order, Stroke = 3, Shadow = 3 }, p))
+	local holder, face = Ui.sticker(with({ Parent = parent, Name = "Row", Size = UDim2.new(1, -4, 0, height), LayoutOrder = order, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small }, p))
 	return face, holder
 end
 
@@ -247,20 +255,20 @@ function Kit.text(p: Props): TextLabel
 end
 
 function Kit.head(p: Props): TextLabel
-	return Ui.label(with({ Color = T.Ink, Stroke = 0, TextSize = 16, XAlign = Enum.TextXAlignment.Left }, p))
+	return Ui.label(with({ Color = T.Ink, Stroke = 0, TextSize = T.Text.Button, XAlign = Enum.TextXAlignment.Left }, p))
 end
 
 function Kit.tag(p: Props): (Frame, TextLabel)
 	local text: string = p.Text or ""
-	local width = p.Width or (Ui.textSize(text, 14, T.Display, 300).X + 18)
-	local holder, face = Ui.sticker(with({ Name = "Tag", Size = UDim2.fromOffset(width, 24), Stroke = 2, Shadow = 2 }, p))
-	local label = Ui.label({ Parent = face, Text = text, TextSize = 14, Color = T.Ink, Stroke = 0 })
+	local width = p.Width or (Ui.textSize(text, T.Text.Small, T.Display, 300).X + 18)
+	local holder, face = Ui.sticker(with({ Name = "Tag", Size = UDim2.fromOffset(width, 24), Stroke = T.Stroke.Thin, Shadow = 2 }, p))
+	local label = Ui.label({ Parent = face, Text = text, TextSize = T.Text.Small, Color = T.Ink, Stroke = 0 })
 	return holder, label
 end
 
 function Kit.bar(p: Props): (fraction: number) -> ()
-	local _, face = Ui.sticker(with({ Name = "Bar", Size = UDim2.new(1, 0, 0, 14), Stroke = 2, Shadow = 0, Corner = UDim.new(1, 0) }, p))
-	local fill = Ui.sticker({ Parent = face, Name = "Fill", Size = UDim2.fromScale(0, 1), Color = T.Slime, Stroke = 0, Shadow = 0, Corner = UDim.new(1, 0) })
+	local _, face = Ui.sticker(with({ Name = "Bar", Size = UDim2.new(1, 0, 0, 14), Stroke = T.Stroke.Thin, Shadow = 0, Corner = T.Pill }, p))
+	local fill = Ui.sticker({ Parent = face, Name = "Fill", Size = UDim2.fromScale(0, 1), Color = T.Slime, Stroke = 0, Shadow = 0, Corner = T.Pill })
 	local function set(fraction: number)
 		local value = math.clamp(Kit.num(fraction), 0, 1)
 		fill.Visible = value > 0
@@ -272,13 +280,13 @@ end
 
 -- Aligned columns. The first column is left-aligned (after the rarity badge, if the row has
 -- one); the others are right-aligned so numbers line up.
--- Shrink a one-line text to fit its box (14 down to 11), "..." only as a last resort.
+-- Shrink a one-line text a little to fit its box (14 down to 12, never lower), then "...".
 function Kit.fit(label: TextLabel)
 	label.TextScaled = true
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = math.max(11, label.TextSize)
-	limit.MinTextSize = 11
+	limit.MaxTextSize = math.max(12, label.TextSize)
+	limit.MinTextSize = 12
 	limit.Parent = label
 end
 
@@ -299,7 +307,7 @@ function Kit.table(p: Props): Frame
 		local y = (index - 1) * rowHeight
 		local line: Instance = Kit.frame({ Parent = frame, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, rowHeight) })
 		if row.strong then
-			local _, face = Ui.sticker({ Parent = line, Size = UDim2.fromScale(1, 1), Color = T.Slime, Stroke = 2, Shadow = 0 })
+			local _, face = Ui.sticker({ Parent = line, Size = UDim2.fromScale(1, 1), Color = T.Slime, Stroke = T.Stroke.Thin, Shadow = 0 })
 			line = face
 		end
 		local x = 4
@@ -310,7 +318,7 @@ function Kit.table(p: Props): Frame
 				Ui.rarityBadge(row.rarity, { Parent = line, Px = rowHeight - 4, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x, 0.5, 0) })
 				inset = rowHeight
 			end
-			local cellLabel = Ui.label({ Parent = line, Text = text, Body = not row.header, TextSize = 14, Color = if row.header then T.Desk else T.Ink, Stroke = 0,
+			local cellLabel = Ui.label({ Parent = line, Text = text, Body = not row.header, TextSize = T.Text.Small, Color = if row.header then T.Desk else T.Ink, Stroke = 0,
 				XAlign = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 				Position = UDim2.fromOffset(x + inset, 0), Size = UDim2.new(0, width - inset - 4, 1, 0) })
 			if column == 1 then
@@ -335,6 +343,9 @@ function Kit.button(p: Props): (TextButton, TextLabel, Frame)
 			click(button)
 		end
 	end
+	if q.Style == nil and q.Color == T.Paper then
+		q.Style = "secondary"
+	end
 	local made, label, face = Ui.button(q)
 	button = made
 	if p.Enabled == false then
@@ -345,7 +356,7 @@ end
 
 function Kit.tabs(p: Props): (index: number) -> ()
 	local row = Kit.frame({ Parent = p.Parent, Name = "Tabs", Position = p.Position, Size = UDim2.new(1, 0, 0, 48) })
-	Kit.list(row, true, 8)
+	Kit.list(row, true, T.Gap)
 	local faces: { Frame } = {}
 	local current = 0
 	local function pick(index: number)
@@ -358,7 +369,7 @@ function Kit.tabs(p: Props): (index: number) -> ()
 		end
 	end
 	for i, name in p.Names :: { string } do
-		local _, _, face = Kit.button({ Parent = row, Name = "Tab" .. i, Text = name, TextSize = p.TextSize or 15, Color = T.Paper, Free = true,
+		local _, _, face = Kit.button({ Parent = row, Name = "Tab" .. i, Text = name, TextSize = p.TextSize or T.Text.Button, Color = T.Paper, Free = true,
 			Size = UDim2.fromOffset(p.Width or 130, 48), LayoutOrder = i, Tilt = if i % 2 == 0 then 1 else -1,
 			OnClick = function()
 				if current ~= i then
@@ -375,7 +386,7 @@ function Kit.status(parent: Instance, text: string, retry: (() -> ())?): Frame
 	Kit.text({ Parent = box, Text = text, XAlign = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -6),
 		Size = UDim2.new(0.8, 0, 0, 40) })
 	if retry then
-		Kit.button({ Parent = box, Text = "TRY AGAIN", Free = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.fromOffset(150, 48),
+		Kit.button({ Parent = box, Text = "TRY AGAIN", Free = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 2), Size = UDim2.fromOffset(152, T.Tap),
 			OnClick = function()
 				box:Destroy()
 				retry()
@@ -384,57 +395,7 @@ function Kit.status(parent: Instance, text: string, retry: (() -> ())?): Frame
 	return box
 end
 
-----------------------------------------------------------------------
--- Confirm sticker
-----------------------------------------------------------------------
-function Kit.confirm(layer: Instance, o: Props): () -> ()
-	local width: number = o.Width or 380
-	local inner = width - 32
-	local overlay = Kit.frame({ Parent = layer, Name = "Confirm", ZIndex = 50 })
-	Ui.dimmer(overlay)
-	-- 20 px up: the content box sits below the panel's title bar, the sticker centres on the screen.
-	local holder, face = Ui.sticker({ Parent = overlay, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -20),
-		Size = UDim2.fromOffset(width, 120), Tilt = -1.5, Mark = true })
-	local function close()
-		overlay:Destroy()
-	end
-	local title = Kit.str(o.Title)
-	local y = 12
-	local height = Kit.textHeight(title, inner - 26, 20, true)
-	Kit.head({ Parent = face, Text = title, TextSize = 20, Wrap = true, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, y), Size = UDim2.fromOffset(inner - 26, height) })
-	y += height + 6
-	for _, line in Kit.tbl(o.Lines) do
-		local text = tostring(line)
-		height = Kit.textHeight(text, inner)
-		Kit.text({ Parent = face, Text = text, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, y), Size = UDim2.fromOffset(inner, height) })
-		y += height + 4
-	end
-	if o.Build then
-		y = o.Build(face, y, inner, close) + 4
-	end
-	y += 6
-	local both = o.No ~= nil
-	Kit.button({ Parent = face, Name = "Yes", Text = o.Yes or "OK", Color = o.YesColor, Free = true, Size = UDim2.fromOffset(150, 48), Tilt = -1,
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, if both then -82 else 0, 0, y),
-		OnClick = function()
-			close()
-			if o.OnYes then
-				o.OnYes()
-			end
-		end })
-	if both then
-		Kit.button({ Parent = face, Name = "No", Text = o.No, Color = T.Paper, Free = true, Size = UDim2.fromOffset(150, 48), Tilt = 1,
-			AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 82, 0, y), OnClick = close })
-	end
-	local total = y + 48 + 16
-	holder.Size = UDim2.fromOffset(width, total)
-	if total > MAX_CONFIRM then -- a very long sticker is shrunk rather than pushed off a phone screen
-		local fit = Instance.new("UIScale")
-		fit.Scale = MAX_CONFIRM / total
-		fit.Parent = overlay
-	end
-	Ui.pop(holder)
-	return close
-end
+-- The confirm sticker, the back stack and gamepad focus live in MenuConfirm.
+require(script.Parent.MenuConfirm).setup(Kit)
 
 return Kit

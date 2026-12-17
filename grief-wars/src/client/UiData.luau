@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Sfx = require(script.Parent.Sfx)
+local Theme = require(script.Parent.UiTheme).Theme
 
 local player = Players.LocalPlayer
 local Data = {}
@@ -28,7 +29,7 @@ local Items = load("Items")
 local rarityColors: { [string]: Color3 } = Data.Config.RarityColors or {}
 
 function Data.rarityColor(rarity: string): Color3
-	return rarityColors[rarity] or rarityColors.Common or Color3.fromHex("B8BDC7")
+	return rarityColors[rarity] or rarityColors.Common or Theme.RarityFallback
 end
 
 function Data.item(id: any): { [string]: any }?

@@ -118,7 +118,7 @@ end)
 ----------------------------------------------------------------------
 -- Blind: the "Screen Off" sticker wall
 ----------------------------------------------------------------------
-local blindGui = Ui.screenGui("GW_Blind", 5, true) -- under the HUD, so the buttons stay visible
+local blindGui = Ui.screenGui("GW_Blind", Ui.Layers.Blind, true) -- under the HUD, so the buttons stay visible
 local wall = Instance.new("Frame")
 wall.Name = "StickerWall"
 wall.BackgroundTransparency = 1
@@ -150,17 +150,17 @@ windowFrame.Size = UDim2.fromScale(WINDOW.x1 - WINDOW.x0, WINDOW.y1 - WINDOW.y0)
 windowFrame.Parent = wall
 Ui.stroke(windowFrame, 5)
 
-local blindTitle = Ui.label({ Parent = wall, Text = "WHO TURNED OFF THE SCREEN?", TextSize = 28, Color = T.Ink, Stroke = 0,
+local blindTitle = Ui.label({ Parent = wall, Text = "WHO TURNED OFF THE SCREEN?", TextSize = T.Text.Hero, Color = T.Ink, Stroke = 0,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(460, 34), Tilt = -2 })
 local feetHolder, feetFace = Ui.sticker({ Parent = wall, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, WINDOW.y0, -8),
-	Size = UDim2.fromOffset(170, 30), Color = T.Slime, Tilt = 2, Stroke = 3, Shadow = 4 })
-local feetLabel = Ui.label({ Parent = feetFace, Text = "FEET CAM", TextSize = 16, Color = T.Ink, Stroke = 0 })
+	Size = UDim2.fromOffset(170, 30), Color = T.Slime, Tilt = 2, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Mid })
+local feetLabel = Ui.label({ Parent = feetFace, Text = "FEET CAM", TextSize = T.Text.Button, Color = T.Ink, Stroke = 0 })
 
 -- Giant googly eyes that peek at the window.
 local pupils: { Frame } = {}
 local function googlyEye(x: number, y: number, size: number, tilt: number)
 	local holder, face = Ui.sticker({ Parent = wall, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y),
-		Size = UDim2.fromOffset(size, size), Color = Color3.new(1, 1, 1), Corner = UDim.new(1, 0), Tilt = tilt })
+		Size = UDim2.fromOffset(size, size), Color = T.White, Corner = T.Pill, Tilt = tilt })
 	local pupil = Instance.new("Frame")
 	pupil.AnchorPoint = Vector2.new(0.5, 0.5)
 	pupil.Position = UDim2.fromScale(0.5, 0.6)
@@ -168,7 +168,7 @@ local function googlyEye(x: number, y: number, size: number, tilt: number)
 	pupil.BackgroundColor3 = T.Ink
 	pupil.BorderSizePixel = 0
 	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(1, 0)
+	round.CornerRadius = T.Pill
 	round.Parent = pupil
 	pupil.Parent = face
 	table.insert(pupils, pupil)
@@ -207,31 +207,31 @@ end
 ----------------------------------------------------------------------
 -- Tags: what hit you and for how long (top-centre, under the timer)
 ----------------------------------------------------------------------
-local tagGui = Ui.screenGui("GW_DebuffTags", 12)
+local tagGui = Ui.screenGui("GW_DebuffTags", Ui.Layers.DebuffTags)
 local tagRow = Instance.new("Frame")
 tagRow.BackgroundTransparency = 1
 tagRow.AnchorPoint = Vector2.new(0.5, 0)
-tagRow.Position = UDim2.new(0.5, 0, 0, 46)
+tagRow.Position = UDim2.new(0.5, 0, 0, 48)
 tagRow.Size = UDim2.fromOffset(420, 30)
 local tagList = Instance.new("UIListLayout")
 tagList.FillDirection = Enum.FillDirection.Horizontal
 tagList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 tagList.SortOrder = Enum.SortOrder.LayoutOrder
-tagList.Padding = UDim.new(0, 8)
+tagList.Padding = UDim.new(0, T.Gap)
 tagList.Parent = tagRow
 tagRow.Parent = tagGui
 
 local KINDS = {
 	{ kind = "freeze", text = "FROZEN" }, { kind = "stun", text = "STUNNED" }, { kind = "invert", text = "FLIPPED" },
-	{ kind = "walk", text = "REMOTE CONTROLLED" }, { kind = "blind", text = "CAN'T SEE" }, { kind = "slow", text = "SLOWED" },
+	{ kind = "walk", text = "MIND CONTROL" }, { kind = "blind", text = "CAN'T SEE" }, { kind = "slow", text = "SLOWED" },
 }
 local tags: { [string]: { holder: Frame, label: TextLabel, shown: boolean } } = {}
 for i, entry in KINDS do
-	local width = Ui.textSize(entry.text .. " 0.0", 14, T.Display, 300).X + 22
+	local width = Ui.textSize(entry.text .. " 0.0", T.Text.Small, T.Display, 300).X + 22
 	-- Alert colour: this is "you were hit".
 	local holder, face = Ui.sticker({ Parent = tagRow, Name = entry.kind, Size = UDim2.fromOffset(width, 28), Color = T.Alert,
-		Tilt = if i % 2 == 0 then 2 else -2, LayoutOrder = i, Stroke = 3, Shadow = 3, Visible = false })
-	tags[entry.kind] = { holder = holder, label = Ui.label({ Parent = face, TextSize = 14, Color = T.Paper, Stroke = 0 }), shown = false }
+		Tilt = if i % 2 == 0 then 2 else -2, LayoutOrder = i, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small, Visible = false })
+	tags[entry.kind] = { holder = holder, label = Ui.label({ Parent = face, TextSize = T.Text.Small, Color = T.Paper, Stroke = 0 }), shown = false }
 end
 
 RunService.Heartbeat:Connect(function()

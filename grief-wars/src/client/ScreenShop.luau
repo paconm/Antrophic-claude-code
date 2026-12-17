@@ -64,17 +64,17 @@ local function coinTab(body: Frame)
 		local scroll = Kit.scroller({ Parent = body, Name = "Offers", Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 1, -20), Cell = UDim2.fromOffset(266, 66), Gap = 8 })
 		for index, offer in Kit.tbl(data.offers) do
 			if typeof(offer) == "table" and typeof(offer.id) == "string" then
-				local _, face = Ui.sticker({ Parent = scroll, Name = offer.id, LayoutOrder = index, Stroke = 3, Shadow = 3 })
+				local _, face = Ui.sticker({ Parent = scroll, Name = offer.id, LayoutOrder = index, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small })
 				local name = Kit.str(offer.name, "?")
-				Kit.head({ Parent = face, Text = name, TextSize = 15, Wrap = true, Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -124, 0, 34) })
+				Kit.head({ Parent = face, Text = name, TextSize = T.Text.Small, Wrap = true, Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -124, 0, 34) })
 				local bought, limit = Kit.num(offer.bought), Kit.num(offer.limit, 1)
 				Kit.text({ Parent = face, Text = string.format("You bought %d of %d", bought, limit), Wrap = false, Color = T.Desk,
 					Position = UDim2.fromOffset(8, 42), Size = UDim2.new(1, -124, 0, 18) })
 				if bought >= limit then
 					Kit.tag({ Parent = face, Text = "GOT THEM ALL", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0) })
 				else
-					Kit.button({ Parent = face, Text = Kit.fmt(offer.price) .. " COINS", TextSize = 14, AnchorPoint = Vector2.new(1, 0.5),
-						Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(104, 48),
+					Kit.button({ Parent = face, Text = Kit.fmt(offer.price) .. " COINS", TextSize = T.Text.Small, AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(104, T.Tap),
 						OnClick = function(button: Instance)
 							Kit.call(button, "shop.buy", { id = offer.id }, function(done, result)
 								if done and typeof(result) == "table" then
@@ -142,8 +142,8 @@ local function sideTag(face: Frame, text: string, good: boolean?)
 end
 
 local function sideButton(face: Frame, text: string, y: number, color: Color3?, click: (button: Instance) -> ()): TextLabel
-	local _, label = Kit.button({ Parent = face, Text = text, TextSize = 14, Color = color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, y),
-		Size = UDim2.fromOffset(112, 48), OnClick = click })
+	local _, label = Kit.button({ Parent = face, Text = text, TextSize = T.Text.Small, Color = color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, y),
+		Size = UDim2.fromOffset(112, T.Tap), OnClick = click })
 	return label
 end
 
@@ -152,7 +152,7 @@ local function section(scroll: Instance, order: number, text: string, rarity: st
 	if rarity then
 		Ui.rarityBadge(rarity, { Parent = box, Px = 20, Position = UDim2.fromOffset(2, 2) })
 	end
-	Kit.head({ Parent = box, Text = text, TextSize = 18, Position = UDim2.fromOffset(if rarity then 28 else 2, 0), Size = UDim2.new(1, -30, 1, 0) })
+	Kit.head({ Parent = box, Text = text, TextSize = T.Text.Head, Position = UDim2.fromOffset(if rarity then 28 else 2, 0), Size = UDim2.new(1, -30, 1, 0) })
 end
 
 local function buildRobux(body: Frame, data: { [string]: any }, keepY: number?)
@@ -189,7 +189,7 @@ local function buildRobux(body: Frame, data: { [string]: any }, keepY: number?)
 	end
 	if data.saved == false then
 		local note = Kit.row(scroll, 40, nextOrder())
-		Kit.text({ Parent = note, Text = "Saving is paused right now, so buying is closed. You can still look around.", Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0) })
+		Kit.text({ Parent = note, Text = "Saving is paused, so buying is closed. You can still look.", Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0) })
 	end
 
 	-- Game passes.

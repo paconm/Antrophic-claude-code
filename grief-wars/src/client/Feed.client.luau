@@ -10,6 +10,7 @@
 -- Moments appear in the upper third, never on the screen centre, and leave within 1.5 s.
 
 local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 
 local Ui = require(script.Parent.Ui)
@@ -22,18 +23,18 @@ local rng = Random.new()
 ----------------------------------------------------------------------
 -- Kill feed
 ----------------------------------------------------------------------
-local feedGui = Ui.screenGui("GW_Feed", 11)
-local FEED_WIDTH = 232
+local feedGui = Ui.screenGui("GW_Feed", Ui.Layers.Feed)
+local FEED_WIDTH = 200 -- ends left of the winner banner and the debuff tags
 local feedBox = Instance.new("Frame")
 feedBox.Name = "Feed"
 feedBox.BackgroundTransparency = 1
 feedBox.AnchorPoint = Vector2.new(1, 0)
-feedBox.Position = UDim2.new(1, -10, 0, 6)
+feedBox.Position = UDim2.new(1, -T.Edge, 0, T.Edge)
 feedBox.Size = UDim2.fromOffset(FEED_WIDTH, 140)
 local feedList = Instance.new("UIListLayout")
 feedList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 feedList.SortOrder = Enum.SortOrder.LayoutOrder
-feedList.Padding = UDim.new(0, 7)
+feedList.Padding = UDim.new(0, T.Gap)
 feedList.Parent = feedBox
 feedBox.Parent = feedGui
 
@@ -51,10 +52,10 @@ local function addFeedLine(entry: { [string]: any })
 	text = string.sub(text, 1, 120)
 	feedCount += 1
 	-- One line per entry, cut with "..." when long, so three entries never reach the item names below.
-	local size = Ui.textSize(text, 14, T.Body, 4000)
+	local size = Ui.textSize(text, T.Text.Small, T.Body, 4000)
 	local mine, fell = entry.youGriefed == true, entry.youFell == true
 	local holder, face = Ui.sticker({
-		Parent = feedBox, Name = "Line", LayoutOrder = feedCount, Stroke = 3, Shadow = 3,
+		Parent = feedBox, Name = "Line", LayoutOrder = feedCount, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small,
 		Size = UDim2.fromOffset(math.min(FEED_WIDTH, size.X + 22), size.Y + 12),
 		Color = if mine then T.Slime elseif fell then T.Alert else T.Paper, -- Alert: you were hit
 		Tilt = if feedCount % 2 == 0 then 1 else -1,
@@ -81,7 +82,7 @@ end
 ----------------------------------------------------------------------
 -- Moments
 ----------------------------------------------------------------------
-local momentGui = Ui.screenGui("GW_Moments", 30)
+local momentGui = Ui.screenGui("GW_Moments", Ui.Layers.Moments)
 local GRIEF_WORDS = { "GRIEFED!", "YOINK!", "BYE BYE!", "GOT 'EM!", "SEE YA!", "DOWN YOU GO!" }
 local FELL_WORDS = { "OOPS!", "WHOOPSIE!", "THE FLOOR LEFT!", "GRAVITY WINS!" }
 local currentMoment: Frame? = nil
@@ -124,6 +125,11 @@ local function moment(word: string, sub: string, color: Color3, textSize: number
 	box.Size = UDim2.fromOffset(420, 90)
 	box.Parent = momentGui
 	currentMoment = box
+	-- Toasts use the same strip: they wait until the moment has left.
+	local heldToasts = not Ui.toastHold
+	if heldToasts then
+		Ui.toastHold = true
+	end
 	local size = Ui.textSize(word, textSize, T.Display, 400)
 	local holder, face = Ui.sticker({ Parent = box, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(size.X + 44, size.Y + 14), Color = color, Tilt = rng:NextNumber(-4, 4), Shadow = 6 })
@@ -135,11 +141,14 @@ local function moment(word: string, sub: string, color: Color3, textSize: number
 		end
 	end
 	if sub ~= "" then
-		Ui.label({ Parent = box, Text = sub, TextSize = 16, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size.Y + 24),
+		Ui.label({ Parent = box, Text = sub, TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size.Y + 24),
 			Size = UDim2.fromOffset(420, 20) })
 	end
 	Ui.pop(holder)
 	task.delay(hold, function()
+		if heldToasts and player:GetAttribute("GW_State") ~= "lobby" then
+			Ui.toastHold = false -- (in the lobby the spin screen owns the hold)
+		end
 		if currentMoment == box then
 			currentMoment = nil
 			Ui.fadeOut(box, 0.2, true)
@@ -157,19 +166,19 @@ local function onFeed(entry: any)
 		if typeof(entry.multi) == "string" then
 			Sfx.vary("multi")
 			fovPunch(12)
-			moment(string.upper(entry.multi) .. "!", "you griefed " .. victim, T.Paper, 44, 1.4, true)
+			moment(string.upper(entry.multi) .. "!", "You got " .. victim .. "!", T.Paper, T.Text.Shout + 6, 1.4, true)
 		else
 			Sfx.vary("you_griefed")
 			fovPunch(8)
-			moment(GRIEF_WORDS[rng:NextInteger(1, #GRIEF_WORDS)], "you griefed " .. victim, T.Slime, 38, 1.0, false)
+			moment(GRIEF_WORDS[rng:NextInteger(1, #GRIEF_WORDS)], "You got " .. victim .. "!", T.Slime, T.Text.Shout, 1.0, false)
 		end
 	elseif entry.youFell == true then
 		Sfx.vary("you_fell")
 		local killer = entry.killer
-		local by = if typeof(killer) == "string" and killer ~= "" then "Griefed by " .. killer .. ". " else "That one was all you. "
+		local by = if typeof(killer) == "string" and killer ~= "" then killer .. " got you. " else "You fell. "
 		task.delay(0.35, function() -- let the lives attribute catch up
-			local after = if player:GetAttribute("GW_State") == "ghost" then "You are a ghost now: go haunt someone!" else "Back to the top you go."
-			moment(FELL_WORDS[rng:NextInteger(1, #FELL_WORDS)], by .. after, T.Paper, 28, 1.5, false)
+			local after = if player:GetAttribute("GW_State") == "ghost" then "You are a ghost now. Go haunt!" else "Back up you go."
+			moment(FELL_WORDS[rng:NextInteger(1, #FELL_WORDS)], by .. after, T.Paper, T.Text.Hero, 1.5, false)
 		end)
 	end
 end
@@ -178,44 +187,41 @@ Ui.onRemote("Feed", onFeed)
 ----------------------------------------------------------------------
 -- Round-end card
 ----------------------------------------------------------------------
-local endGui = Ui.screenGui("GW_RoundEnd", 35)
+local endGui = Ui.screenGui("GW_RoundEnd", Ui.Layers.RoundEnd)
 local endCard: Frame? = nil
 local endOpened = 0
 local sawEnded = false
 
-local function closeEnd()
-	if endCard then
-		endCard:Destroy()
-		endCard = nil
-	end
-end
+local END_ACTION = "GW_RoundEndOk"
+local endInputOff: (() -> ())? = nil
 
-local function countUp(label: TextLabel, target: number)
-	if Ui.reduced() or target <= 0 then
-		label.Text = tostring(target)
-		return
-	end
-	task.spawn(function()
-		for step = 1, 12 do
-			if not label.Parent then
-				return
-			end
-			label.Text = tostring(math.floor(target * step / 12 + 0.5))
-			task.wait(0.04)
+local function closeEnd()
+	local card = endCard
+	if card then
+		endCard = nil
+		if endInputOff then
+			endInputOff()
+			endInputOff = nil
 		end
-	end)
+		pcall(function()
+			ContextActionService:UnbindAction(END_ACTION)
+		end)
+		Ui.shrink(card, function()
+			card:Destroy()
+		end)
+	end
 end
 
 local function statRow(parent: Instance, y: number, caption: string, value: number)
-	Ui.label({ Parent = parent, Text = caption, TextSize = 14, Color = T.Desk, Stroke = 0, XAlign = Enum.TextXAlignment.Left,
+	Ui.label({ Parent = parent, Text = caption, TextSize = T.Text.Small, Color = T.Desk, Stroke = 0, XAlign = Enum.TextXAlignment.Left,
 		Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(130, 22) })
-	local number = Ui.label({ Parent = parent, Text = "0", TextSize = 20, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Right,
+	local number = Ui.label({ Parent = parent, Text = "0", TextSize = T.Text.Title, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Right,
 		Position = UDim2.fromOffset(120, y), Size = UDim2.fromOffset(60, 22) })
-	countUp(number, value)
+	Ui.count(number, 0, value)
 end
 
 local function cell(parent: Instance, text: string, x: number, width: number, align: Enum.TextXAlignment, color: Color3): TextLabel
-	local label = Ui.label({ Parent = parent, Text = text, TextSize = 14, Color = color, Stroke = 0, XAlign = align,
+	local label = Ui.label({ Parent = parent, Text = text, TextSize = T.Text.Small, Color = color, Stroke = 0, XAlign = align,
 		Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, width, 1, 0) })
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	return label
@@ -225,7 +231,10 @@ local function showRoundEnd(summary: any)
 	if typeof(summary) ~= "table" then
 		return
 	end
-	closeEnd()
+	if endCard then
+		endCard:Destroy()
+		endCard = nil
+	end
 	local you: { [string]: any } = if typeof(summary.you) == "table" then summary.you else {}
 	local board: { any } = if typeof(summary.board) == "table" then summary.board else {}
 	local won = you.won == true
@@ -236,6 +245,9 @@ local function showRoundEnd(summary: any)
 
 	local holder, face = Ui.sticker({ Parent = endGui, Name = "RoundEnd", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 6),
 		Size = UDim2.fromOffset(480, 272), Tilt = -1, Padding = 12, Mark = true, Color = T.Paper })
+	local limit = Instance.new("UISizeConstraint") -- never wider than a narrow screen
+	limit.MaxSize = Vector2.new(480, 272)
+	limit.Parent = holder
 	endCard = holder
 	endOpened = os.clock()
 	sawEnded = false
@@ -243,16 +255,16 @@ local function showRoundEnd(summary: any)
 	-- One title, one quiet subtitle.
 	local winner = if typeof(summary.winner) == "string" then summary.winner else nil
 	local title = if won then "YOU WIN!" elseif winner then string.upper(winner) .. " WINS!" else "NOBODY WINS!"
-	local titleLabel = Ui.label({ Parent = face, Text = title, TextSize = 26, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Left,
+	local titleLabel = Ui.label({ Parent = face, Text = title, TextSize = T.Text.Hero, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, -36, 0, 30) })
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	local subtitle = if won then "Last one standing." else string.format("You placed #%d of %d.", num(you.placement), num(you.participants))
 	if typeof(summary.chaos) == "string" and summary.chaos ~= "" then
-		subtitle ..= " Chaos round: just for fun, no rank."
+		subtitle ..= " Chaos round: no rank."
 	elseif num(you.rankPoints) > 0 then
 		subtitle ..= string.format(" Rank +%d.", num(you.rankPoints))
 	else
-		subtitle ..= " No rank points this round."
+		subtitle ..= " No rank this round."
 	end
 	Ui.label({ Parent = face, Text = subtitle, Body = true, Color = T.Desk, XAlign = Enum.TextXAlignment.Left,
 		Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 18) })
@@ -280,10 +292,29 @@ local function showRoundEnd(summary: any)
 			end
 		end
 		local _, awardFace = Ui.sticker({ Parent = mine, Position = UDim2.fromOffset(0, y + 2), Size = UDim2.fromOffset(184, 138 - y - 4 - 2),
-			Color = T.Slime, Tilt = 1.5, Stroke = 3, Shadow = 3, Padding = 4 })
-		Ui.label({ Parent = awardFace, Text = "AWARD: " .. table.concat(names, ", "), TextSize = 14, Color = T.Ink, Stroke = 0, Wrap = true })
+			Color = T.Slime, Tilt = 1.5, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small, Padding = 4 })
+		Ui.label({ Parent = awardFace, Text = "AWARD: " .. table.concat(names, ", "), TextSize = T.Text.Small, Color = T.Ink, Stroke = 0, Wrap = true })
 	end
-	Ui.button({ Parent = mine, Name = "Ok", Text = "OK", Position = UDim2.fromOffset(0, 142), Size = UDim2.fromOffset(120, 48), Tilt = -2, OnClick = closeEnd })
+	local okButton, okLabel = Ui.button({ Parent = mine, Name = "Ok", Text = "OK", Position = UDim2.fromOffset(0, 142), Size = UDim2.fromOffset(136, T.Tap), Tilt = -2, OnClick = closeEnd })
+	-- Enter or gamepad A / B closes it too; the prompt follows the input in use.
+	if endInputOff then
+		endInputOff()
+	end
+	endInputOff = Ui.Input.onChange(function()
+		if okLabel.Parent then
+			local hint = Ui.Input.hint("ENTER", "A")
+			okLabel.Text = if hint ~= "" then "OK  (" .. hint .. ")" else "OK"
+			Ui.Input.focus(okButton)
+		end
+	end)
+	pcall(function()
+		ContextActionService:BindActionAtPriority(END_ACTION, function(_name, state)
+			if state == Enum.UserInputState.Begin then
+				closeEnd()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 2500, Enum.KeyCode.Return, Enum.KeyCode.ButtonB)
+	end)
 
 	-- Right column: the top 5 in aligned columns.
 	local top = Instance.new("Frame")
@@ -317,7 +348,7 @@ local function showRoundEnd(summary: any)
 			if isBot then
 				local _, botFace = Ui.sticker({ Parent = line, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 126, 0.5, 0),
 					Size = UDim2.fromOffset(34, 18), Color = T.Desk, Stroke = 0, Shadow = 0 })
-				Ui.label({ Parent = botFace, Text = "BOT", TextSize = 14, Color = T.Paper, Stroke = 0 })
+				Ui.label({ Parent = botFace, Text = "BOT", TextSize = T.Text.Small, Color = T.Paper, Stroke = 0 })
 			end
 			cell(line, tostring(num(entry.griefs)), 162, 48, Enum.TextXAlignment.Right, T.Ink)
 			cell(line, tostring(num(entry.points)), 214, 32, Enum.TextXAlignment.Right, T.Ink)

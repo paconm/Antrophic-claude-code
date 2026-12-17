@@ -67,10 +67,10 @@ local function itemRow(parent: Instance, def: { [string]: any }, view: { [string
 	local height = math.max(84, 8 + descH + 4 + counterH + 8)
 	local face = Kit.row(parent, height, order)
 	-- Column 1: name, rarity (shape + colour + word), type.
-	Kit.head({ Parent = face, Text = Kit.str(def.name, "?"), TextSize = 15, Wrap = true, YAlign = Enum.TextYAlignment.Top,
+	Kit.head({ Parent = face, Text = Kit.str(def.name, "?"), TextSize = T.Text.Small, Wrap = true, YAlign = Enum.TextYAlignment.Top,
 		Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(150, 34) })
 	Ui.rarityBadge(Kit.str(def.rarity, "Common"), { Parent = face, Px = 16, Label = true, Position = UDim2.fromOffset(8, 42) })
-	Kit.head({ Parent = face, Text = TYPE_WORDS[def.type] or string.upper(Kit.str(def.type)), TextSize = 14, Color = T.Desk,
+	Kit.head({ Parent = face, Text = TYPE_WORDS[def.type] or string.upper(Kit.str(def.type)), TextSize = T.Text.Small, Color = T.Desk,
 		Position = UDim2.fromOffset(8, 62), Size = UDim2.fromOffset(150, 16) })
 	-- Column 2: what it does, how to beat it.
 	Kit.text({ Parent = face, Text = desc, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(MID_X, 8), Size = UDim2.fromOffset(MID_W, descH) })
@@ -90,7 +90,7 @@ local function itemRow(parent: Instance, def: { [string]: any }, view: { [string
 		table.insert(words, "KEPT")
 	end
 	if #words > 0 then
-		Kit.head({ Parent = right, Text = table.concat(words, "  "), TextSize = 14, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 })
+		Kit.head({ Parent = right, Text = table.concat(words, "  "), TextSize = T.Text.Small, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 })
 	end
 	if state.goal and state.progressText and state.tag ~= "UNLOCKED" then
 		Kit.text({ Parent = right, Text = state.progressText, Wrap = false, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3 })
@@ -103,12 +103,12 @@ end
 local function header(parent: Instance, rarity: string, owned: number, total: number, order: number)
 	local divine = rarity == "Divine"
 	local box = Kit.frame({ Parent = parent, Name = rarity, Size = UDim2.new(1, -4, 0, if divine then 50 else 28), LayoutOrder = order })
-	Ui.rarityBadge(rarity, { Parent = box, Px = 22, Label = true, TextSize = 18, Position = UDim2.fromOffset(2, 3) })
+	Ui.rarityBadge(rarity, { Parent = box, Px = 22, Label = true, TextSize = T.Text.Head, Position = UDim2.fromOffset(2, 3) })
 	Kit.text({ Parent = box, Text = string.format("%d of %d yours", owned, total), Color = T.Desk, Wrap = false, XAlign = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 5), Size = UDim2.fromOffset(140, 18) })
 	if divine then
 		Kit.tag({ Parent = box, Text = "ROBUX ONLY", Position = UDim2.fromOffset(112, 2) })
-		Kit.text({ Parent = box, Text = "Divine items can only be bought in the Shop. Every one has a counter, so anyone can still win.", Color = T.Desk, Wrap = false,
+		Kit.text({ Parent = box, Text = "Shop only. Every Divine item can be beaten.", Color = T.Desk, Wrap = false,
 			Position = UDim2.fromOffset(2, 30), Size = UDim2.new(1, -4, 0, 18) })
 	end
 end
@@ -164,7 +164,7 @@ function Screen.open(root: Frame)
 	for i, key in TYPES do
 		names[i] = TYPE_WORDS[key]
 	end
-	local pick = Kit.tabs({ Parent = root, Names = names, Width = 104, TextSize = 14, OnPick = function(index: number)
+	local pick = Kit.tabs({ Parent = root, Names = names, Width = 104, TextSize = T.Text.Small, OnPick = function(index: number)
 		task.spawn(build, scroll, TYPES[index] or "all")
 	end })
 	pick(1)

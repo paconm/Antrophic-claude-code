@@ -1,24 +1,36 @@
 --!strict
 -- Round-start spin and pick-1-of-3, from the "Spin" remote.
 --
--- Layout at 667 x 375 (full screen, 48 px side margins for notches, top-left corner left to Roblox):
---   y   6.. 50  subtitle "YOU ROLLED", then the rarity (shape + name) as the one title; pick timer top-right
---   y  54..234  three cards (plus the kept item as a fourth): name, rarity badge, type, level, what it does, how to beat it
---   y 238..304  "EQUIP ONE OF MINE": a sideways-scrolling row of owned items; the reroll button at its right end (only if allowed)
---   y 312..366  the odds strip, always visible: the real chance of every rarity this spin used, the chance per item, and pity
--- A tap on a card (or an owned item) fires PickItem, stamps LOCKED IN and closes. If the timer
--- runs out the server takes the middle card. The screen also closes when the round starts.
+-- Layout at 667 x 375 (a notch-safe full screen; 16 px side margins; the top-left corner is
+-- left to Roblox's own buttons):
+--   y   6.. 52  a quiet line (what to do, for the input in use), then the rarity (shape + name)
+--               as the one title; the pick timer top-right
+--   y  56..232  three cards (plus the kept item as a fourth). A card shows only what fits at
+--               full text size: name, rarity badge, type, level, what it does. The "?" in its
+--               corner opens the detail sticker with the long "how to beat it" text.
+--   y 238..308  "OR USE ONE OF MINE": a sideways-scrolling row of owned items; NEW CARDS at its
+--               right end (only if a reroll is allowed)
+--   y 314..366  the odds strip, always visible: the real chance of every rarity this spin used,
+--               the chance per item, and pity
+-- One tap on a card (or an owned item) fires PickItem, stamps LOCKED IN and closes. Keyboard:
+-- 1 2 3 (4 = kept), R = new cards. Gamepad: the middle card starts selected, A picks.
+-- If the timer runs out the server takes the middle card. The screen also closes when the round starts.
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Ui = require(script.Parent.Ui)
 local Sfx = require(script.Parent.Sfx)
 local Reveal = require(script.Parent.SpinReveal)
+local Cards = require(script.Parent.SpinCards)
 
 local T = Ui.Theme
+local Text = T.Text
+local Input = Ui.Input
 local player = Players.LocalPlayer
-local gui = Ui.screenGui("GW_Spin", 40, true)
+local gui = Ui.screenGui("GW_Spin", Ui.Layers.Spin, true)
 gui.Visible = false
 Ui.dimmer(gui)
 
@@ -36,8 +48,9 @@ end
 local fxLayer = layer("Reveal")
 local content = layer("Content")
 
-local TYPE_WORDS: { [string]: string } = { knockback = "KNOCKBACK", tiles = "TILE BREAKER", trap = "TRAP", debuff = "DEBUFF" }
-local MARGIN = 48
+local MARGIN = 16
+local CARD_H = 176
+local DETAIL_ACTION = "GW_SpinDetailBack"
 
 local isOpen = false
 local picked = false
@@ -47,22 +60,35 @@ local shownRarity = ""
 local timerLabel: TextLabel? = nil
 local timerFace: Frame? = nil
 local cardButtons: { TextButton } = {}
-
+local keyChoices: { [number]: { choice: { [string]: any }, button: TextButton } } = {}
+local rerollNow: (() -> ())? = nil
+local inputOff: (() -> ())? = nil
 local function percent(value: any): string
 	return if typeof(value) == "number" then string.format("%.4g%%", value) else "?"
 end
 
 local awaitingReroll = false
+local closeDetail: (() -> ())? = nil
 
 local function close()
 	isOpen = false
 	Ui.toastHold = false
 	gui.Visible = false
+	if closeDetail then
+		closeDetail()
+	end
+	if inputOff then
+		inputOff()
+		inputOff = nil
+	end
+	Input.focus(nil)
 	content:ClearAllChildren()
 	fxLayer:ClearAllChildren()
 	fxLayer.Position = UDim2.fromScale(0.5, 0.5)
 	timerLabel, timerFace = nil, nil
+	rerollNow = nil
 	table.clear(cardButtons)
+	table.clear(keyChoices)
 end
 
 local function lockIn(choice: { [string]: any }, button: GuiObject)
@@ -87,9 +113,12 @@ local function lockIn(choice: { [string]: any }, button: GuiObject)
 			Ui.tween(shrink, 0.15, { Scale = 0.9 })
 		end
 	end
+	if closeDetail then
+		closeDetail()
+	end
 	local stamp = Ui.sticker({ Parent = button, Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset(112, 30), Color = T.Slime, Tilt = -7, Stroke = 3, Shadow = 4, ZIndex = 10 })
-	Ui.label({ Parent = stamp:FindFirstChild("Face"), Text = "LOCKED IN!", TextSize = 16, Color = T.Ink, Stroke = 0 })
+		Size = UDim2.fromOffset(120, 32), Color = T.Slime, Tilt = -7, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Mid, ZIndex = 10 })
+	Ui.label({ Parent = stamp:FindFirstChild("Face"), Text = "LOCKED IN!", TextSize = Text.Button, Color = T.Ink, Stroke = 0 })
 	Ui.pop(stamp)
 	Ui.pop(button)
 	task.delay(0.9, function()
@@ -99,72 +128,51 @@ local function lockIn(choice: { [string]: any }, button: GuiObject)
 	end)
 end
 
--- Long texts shrink (never below 11) so the whole line can be read; "..." only as a last resort.
-local function shrinkToFit(label: TextLabel)
-	label.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 14
-	limit.MinTextSize = 11
-	limit.Parent = label
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-end
-
--- One item card. The whole card is the touch target.
-local function card(parent: Instance, info: { [string]: any }, width: number, tilt: number, order: number, tagText: string?, choice: { [string]: any })
-	local button = Instance.new("TextButton")
-	button.Name = "Card" .. order
-	button.Text = ""
-	button.BackgroundTransparency = 1
-	button.AutoButtonColor = false
-	button.Size = UDim2.new(0, width, 1, 0)
-	button.LayoutOrder = order
-	local _, face = Ui.sticker({ Parent = button, Size = UDim2.fromScale(1, 1), Tilt = tilt, Padding = 8 })
-	local list = Instance.new("UIListLayout")
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 2)
-	list.Parent = face
-	local rarity = if typeof(info.rarity) == "string" then info.rarity else "Common"
-	Ui.label({ Parent = face, Text = tostring(info.name or "?"), TextSize = 16, Color = T.Ink, Stroke = 0, Wrap = true,
-		XAlign = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1 })
-	Ui.rarityBadge(rarity, { Parent = face, Px = 18, Label = true, LayoutOrder = 2 })
-	local typeRow = Instance.new("Frame")
-	typeRow.BackgroundTransparency = 1
-	typeRow.Size = UDim2.new(1, 0, 0, 18)
-	typeRow.LayoutOrder = 3
-	typeRow.Parent = face
-	Ui.label({ Parent = typeRow, Text = TYPE_WORDS[info.type] or string.upper(tostring(info.type or "")), TextSize = 14, Color = T.Desk,
-		Stroke = 0, XAlign = Enum.TextXAlignment.Left })
-	Ui.label({ Parent = typeRow, Text = "LV " .. tostring(info.level or 1), TextSize = 14, Color = T.Ink, Stroke = 0, XAlign = Enum.TextXAlignment.Right })
-	local desc = Ui.label({ Parent = face, Text = tostring(info.desc or ""), Body = true, Wrap = true, XAlign = Enum.TextXAlignment.Left,
-		YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 4 })
-	shrinkToFit(desc)
-	local counter = Ui.label({ Parent = face, Text = "Beat it: " .. tostring(info.counter or "?"), Body = true, Wrap = true, Color = T.Desk,
-		XAlign = Enum.TextXAlignment.Left, YAlign = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5 })
-	shrinkToFit(counter)
-	if tagText then
-		local tagHolder, tagFace = Ui.sticker({ Parent = button, Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -9),
-			Size = UDim2.fromOffset(58, 22), Color = T.Slime, Tilt = 6, Stroke = 3, Shadow = 3, ZIndex = 8 })
-		Ui.label({ Parent = tagFace, Text = tagText, TextSize = 14, Color = T.Ink, Stroke = 0 })
-		tagHolder.Name = "Tag"
+-- The detail sticker: everything about one item at full text size, with the pick button.
+local function showDetail(info: { [string]: any }, choice: { [string]: any }, button: TextButton)
+	if closeDetail then
+		closeDetail()
 	end
-	button.Activated:Connect(function()
+	local overlay = Cards.detail(content, info, function()
 		lockIn(choice, button)
+	end, function()
+		if closeDetail then
+			closeDetail()
+		end
 	end)
-	button.Parent = parent
-	table.insert(cardButtons, button)
-	Ui.pop(button, (order - 1) * 0.03 + 0.02)
+	closeDetail = function()
+		closeDetail = nil
+		pcall(function()
+			ContextActionService:UnbindAction(DETAIL_ACTION)
+		end)
+		overlay:Destroy()
+		Input.focus(button)
+	end
+	pcall(function()
+		ContextActionService:BindActionAtPriority(DETAIL_ACTION, function(_name, state)
+			if state == Enum.UserInputState.Begin and closeDetail then
+				closeDetail()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 3100, Enum.KeyCode.Escape, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB)
+	end)
 end
 
 local function build(offer: { [string]: any })
 	awaitingReroll = false
+	if closeDetail then
+		closeDetail()
+	end
 	content:ClearAllChildren()
 	table.clear(cardButtons)
+	table.clear(keyChoices)
+	rerollNow = nil
 	local rarity: string = offer.rarity
 	local color = Ui.rarityColor(rarity)
 
 	-- Title: one quiet subtitle, one title.
-	Ui.label({ Parent = content, Text = "YOU ROLLED", Body = true, Color = T.Paper, AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(200, 16) })
+	local prompt = Ui.label({ Parent = content, Text = "YOU ROLLED", Body = true, Color = T.Paper, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(320, 16) })
 	local titleRow = Instance.new("Frame")
 	titleRow.BackgroundTransparency = 1
 	titleRow.AnchorPoint = Vector2.new(0.5, 0)
@@ -175,67 +183,82 @@ local function build(offer: { [string]: any })
 	titleList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	titleList.VerticalAlignment = Enum.VerticalAlignment.Center
 	titleList.SortOrder = Enum.SortOrder.LayoutOrder
-	titleList.Padding = UDim.new(0, 8)
+	titleList.Padding = UDim.new(0, T.Gap)
 	titleList.Parent = titleRow
 	Ui.rarityBadge(rarity, { Parent = titleRow, Px = 28, LayoutOrder = 1 })
-	Ui.label({ Parent = titleRow, Text = string.upper(rarity) .. "!", TextSize = 28, Color = color, Size = UDim2.new(0, 0, 1, 0), Auto = "X", LayoutOrder = 2 })
+	Ui.label({ Parent = titleRow, Text = string.upper(rarity) .. "!", TextSize = Text.Hero, Color = color, Size = UDim2.new(0, 0, 1, 0), Auto = "X", LayoutOrder = 2 })
 	titleRow.Parent = content
 	Ui.pop(titleRow)
 
 	-- Pick timer, top-right.
 	local timerHolder, face = Ui.sticker({ Parent = content, Name = "PickTimer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -MARGIN, 0, 10),
-		Size = UDim2.fromOffset(96, 34), Tilt = 2, Stroke = 3, Shadow = 4 })
+		Size = UDim2.fromOffset(96, 36), Tilt = 2, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Mid })
 	timerFace = face
-	timerLabel = Ui.label({ Parent = face, Text = "PICK", TextSize = 18, Color = T.Ink, Stroke = 0 })
+	timerLabel = Ui.label({ Parent = face, Text = "PICK", TextSize = Text.Head, Color = T.Ink, Stroke = 0 })
 	timerHolder.ZIndex = 5
 
 	-- Cards.
 	local cards: { any } = if typeof(offer.cards) == "table" then offer.cards else {}
 	local kept = if typeof(offer.kept) == "table" then offer.kept else nil
 	local count = #cards + (if kept then 1 else 0)
-	local width = if count >= 4 then 136 else 184 -- three cards use the full row, so the texts fit
+	local width = if count >= 4 then 148 else 200 -- wide enough for every description at full size
 	local cardRow = Instance.new("Frame")
 	cardRow.Name = "Cards"
 	cardRow.BackgroundTransparency = 1
 	cardRow.AnchorPoint = Vector2.new(0.5, 0)
-	cardRow.Position = UDim2.new(0.5, 0, 0, 54)
-	cardRow.Size = UDim2.fromOffset(580, 180)
+	cardRow.Position = UDim2.new(0.5, 0, 0, 56)
+	cardRow.Size = UDim2.new(1, -MARGIN * 2, 0, CARD_H)
 	local cardList = Instance.new("UIListLayout")
 	cardList.FillDirection = Enum.FillDirection.Horizontal
 	cardList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	cardList.SortOrder = Enum.SortOrder.LayoutOrder
-	cardList.Padding = UDim.new(0, 9)
+	cardList.Padding = UDim.new(0, 12)
 	cardList.Parent = cardRow
 	cardRow.Parent = content
+	local function addCard(info: { [string]: any }, order: number, tilt: number, tagText: string?, choice: { [string]: any })
+		local button: TextButton
+		button = Cards.card(cardRow, info, { Width = width, Tilt = tilt, Order = order, Tag = tagText, Compact = count >= 4,
+			OnPick = function()
+				lockIn(choice, button)
+			end,
+			OnInfo = function()
+				if not picked and isOpen then
+					showDetail(info, choice, button)
+				end
+			end })
+		table.insert(cardButtons, button)
+		keyChoices[order] = { choice = choice, button = button }
+		Ui.pop(button, (order - 1) * 0.03 + 0.02)
+	end
 	for i, info in cards do
 		if typeof(info) == "table" and i <= 3 then
-			card(cardRow, info, width, if i % 2 == 0 then 1.5 else -1.5, i, nil, { kind = "card", index = i })
+			addCard(info, i, if i % 2 == 0 then 1.5 else -1.5, nil, { kind = "card", index = i })
 		end
 	end
 	if kept then
-		card(cardRow, kept, width, 1.5, 4, "KEPT", { kind = "kept" })
+		addCard(kept, 4, 1.5, "KEPT", { kind = "kept" })
 	end
 
 	-- Owned items.
 	local owned: { any } = if typeof(offer.owned) == "table" then offer.owned else {}
 	local canReroll = offer.canReroll == true
-	Ui.label({ Parent = content, Text = if #owned > 0 then "EQUIP ONE OF MINE" else "WIN WITH AN ITEM TO KEEP IT FOREVER", TextSize = 14,
-		XAlign = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(MARGIN, 237), Size = UDim2.fromOffset(400, 16) })
+	Ui.label({ Parent = content, Text = if #owned > 0 then "OR USE ONE OF MINE" else "WIN WITH AN ITEM TO KEEP IT", TextSize = Text.Small,
+		XAlign = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(MARGIN, 238), Size = UDim2.fromOffset(400, 16) })
 	local scroller = Instance.new("ScrollingFrame")
 	scroller.Name = "Owned"
 	scroller.BackgroundTransparency = 1
 	scroller.BorderSizePixel = 0
-	scroller.Position = UDim2.fromOffset(MARGIN, 254)
-	scroller.Size = UDim2.new(1, -MARGIN * 2 - (if canReroll then 150 else 0), 0, 56)
+	scroller.Position = UDim2.fromOffset(MARGIN, 256)
+	scroller.Size = UDim2.new(1, -MARGIN * 2 - (if canReroll then 160 else 0), 0, 54)
 	scroller.CanvasSize = UDim2.fromOffset(0, 0)
 	scroller.AutomaticCanvasSize = Enum.AutomaticSize.X
 	scroller.ScrollingDirection = Enum.ScrollingDirection.X
-	scroller.ScrollBarThickness = 3
+	scroller.ScrollBarThickness = 4
 	scroller.ScrollBarImageColor3 = T.Paper
 	local ownedList = Instance.new("UIListLayout")
 	ownedList.FillDirection = Enum.FillDirection.Horizontal
 	ownedList.SortOrder = Enum.SortOrder.LayoutOrder
-	ownedList.Padding = UDim.new(0, 10)
+	ownedList.Padding = UDim.new(0, T.Gap)
 	ownedList.Parent = scroller
 	local ownedPad = Instance.new("UIPadding")
 	ownedPad.PaddingLeft = UDim.new(0, 4)
@@ -248,12 +271,12 @@ local function build(offer: { [string]: any })
 			local text = tostring(info.name or info.id) .. level
 			local button: TextButton
 			local label, face2
-			button, label, face2 = Ui.button({ Parent = scroller, Name = info.id, Text = text, TextSize = 14, Color = T.Paper, LayoutOrder = i,
-				Size = UDim2.fromOffset(Ui.textSize(text, 14, T.Display, 260).X + 54, 48),
+			button, label, face2 = Ui.button({ Parent = scroller, Name = info.id, Text = text, TextSize = Text.Small, Style = "secondary", LayoutOrder = i,
+				Size = UDim2.fromOffset(Ui.textSize(text, Text.Small, T.Display, 260).X + 56, T.Tap),
 				OnClick = function()
 					lockIn({ kind = "owned", id = info.id }, button)
 				end })
-			label.Position = UDim2.fromOffset(34, 0)
+			label.Position = UDim2.fromOffset(36, 0)
 			label.Size = UDim2.new(1, -44, 1, 0)
 			Ui.rarityBadge(if typeof(info.rarity) == "string" then info.rarity else "Common",
 				{ Parent = face2, Px = 20, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
@@ -262,40 +285,62 @@ local function build(offer: { [string]: any })
 	end
 	if canReroll then
 		local reroll: TextButton
-		reroll = Ui.button({ Parent = content, Name = "Reroll", Text = "REROLL 3", AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -MARGIN, 0, 254), Size = UDim2.fromOffset(136, 48), Tilt = -2,
-			OnClick = function()
-				if not picked and isOpen then
-					Sfx.vary("reroll")
-					reroll.Visible = false -- one reroll per spin; the server sends the new cards
-					awaitingReroll = true
-					task.spawn(Ui.fire, "PickItem", { kind = "reroll" })
-				end
-			end })
+		local function doReroll()
+			if not picked and isOpen and not awaitingReroll and reroll.Visible then
+				Sfx.vary("reroll")
+				reroll.Visible = false -- one reroll per spin; the server sends the new cards
+				awaitingReroll = true
+				task.spawn(Ui.fire, "PickItem", { kind = "reroll" })
+			end
+		end
+		reroll = Ui.button({ Parent = content, Name = "Reroll", Text = "NEW CARDS", TextSize = Text.Button, Style = "secondary", AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -MARGIN, 0, 256), Size = UDim2.fromOffset(144, T.Tap), Tilt = -2, OnClick = doReroll })
+		rerollNow = doReroll
 	end
 
+	-- The prompt follows the input in use; a gamepad starts on the middle card.
+	if inputOff then
+		inputOff()
+	end
+	inputOff = Input.onChange(function(kind)
+		if not prompt.Parent then
+			return
+		end
+		prompt.Text = if kind == "keys" then "YOU ROLLED. PRESS 1, 2 OR 3!" elseif kind == "pad" then "YOU ROLLED. PICK WITH A!" else "YOU ROLLED. TAP A CARD!"
+		for _, entry in keyChoices do
+			local key = entry.button:FindFirstChild("KeyHint")
+			if key and key:IsA("GuiObject") then
+				key.Visible = kind == "keys"
+			end
+		end
+		local middle = keyChoices[2] or keyChoices[1]
+		if kind == "pad" and middle and not closeDetail then
+			Input.focus(middle.button)
+		end
+	end)
+
 	-- Odds strip: the real numbers, always on screen.
-	local _, oddsFace = Ui.sticker({ Parent = content, Name = "Odds", Position = UDim2.fromOffset(MARGIN, 312), Size = UDim2.new(1, -MARGIN * 2, 0, 54),
-		Tilt = -0.6, Stroke = 3, Shadow = 4 })
+	local _, oddsFace = Ui.sticker({ Parent = content, Name = "Odds", Position = UDim2.fromOffset(MARGIN, 314), Size = UDim2.new(1, -MARGIN * 2, 0, 52),
+		Tilt = -0.6, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Mid })
 	local oddsRow = Instance.new("Frame")
 	oddsRow.BackgroundTransparency = 1
-	oddsRow.Position = UDim2.fromOffset(10, 5)
-	oddsRow.Size = UDim2.new(1, -20, 0, 22)
+	oddsRow.Position = UDim2.fromOffset(12, 4)
+	oddsRow.Size = UDim2.new(1, -24, 0, 22)
 	local oddsList = Instance.new("UIListLayout")
 	oddsList.FillDirection = Enum.FillDirection.Horizontal
 	oddsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	oddsList.SortOrder = Enum.SortOrder.LayoutOrder
-	oddsList.Padding = UDim.new(0, 7)
+	oddsList.Padding = UDim.new(0, T.Gap)
 	oddsList.Parent = oddsRow
 	oddsRow.Parent = oddsFace
-	Ui.label({ Parent = oddsRow, Text = "ODDS", TextSize = 14, Color = T.Ink, Stroke = 0, Size = UDim2.new(0, 0, 1, 0), Auto = "X", LayoutOrder = 0 })
+	Ui.label({ Parent = oddsRow, Text = "ODDS", TextSize = Text.Small, Color = T.Ink, Stroke = 0, Size = UDim2.new(0, 0, 1, 0), Auto = "X", LayoutOrder = 0 })
 	local odds: { [string]: any } = if typeof(offer.odds) == "table" then offer.odds else {}
 	local order = 0
 	for _, name in (Ui.Config.Rarities or {}) :: { string } do
 		if odds[name] ~= nil then
 			order += 2
 			Ui.rarityBadge(name, { Parent = oddsRow, Px = 16, LayoutOrder = order })
-			local chance = Ui.label({ Parent = oddsRow, Text = percent(odds[name]) .. "  ", TextSize = 14, Color = T.Ink, Stroke = 0,
+			local chance = Ui.label({ Parent = oddsRow, Text = percent(odds[name]) .. " ", TextSize = Text.Small, Color = T.Ink, Stroke = 0,
 				Size = UDim2.new(0, 0, 1, 0), Auto = "X", LayoutOrder = order + 1 })
 			chance.Name = name
 		end
@@ -306,8 +351,22 @@ local function build(offer: { [string]: any })
 		pityText = string.format("   Pity: Epic +%.3g, Legendary +%.3g, Mythic +%.3g", tonumber(pity.Epic) or 0, tonumber(pity.Legendary) or 0, tonumber(pity.Mythic) or 0)
 	end
 	Ui.label({ Parent = oddsFace, Text = "Each item here: " .. percent(offer.cardChance) .. pityText, Body = true, Color = T.Desk,
-		XAlign = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(10, 29), Size = UDim2.new(1, -20, 0, 18) })
+		XAlign = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 18) })
 end
+
+-- Keyboard: 1 2 3 pick a card (4 = the kept item), R asks for new cards.
+local KEY_ORDER: { [Enum.KeyCode]: number } = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not isOpen or picked or not content.Visible or closeDetail then
+		return
+	end
+	local entry = keyChoices[KEY_ORDER[input.KeyCode] or 0]
+	if entry then
+		lockIn(entry.choice, entry.button)
+	elseif input.KeyCode == Enum.KeyCode.R and rerollNow then
+		rerollNow()
+	end
+end)
 
 Ui.onRemote("Spin", function(offer)
 	if typeof(offer) ~= "table" or typeof(offer.rarity) ~= "string" then

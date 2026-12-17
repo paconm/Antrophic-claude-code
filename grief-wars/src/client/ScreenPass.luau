@@ -52,7 +52,7 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 	local seasonLine = "Season " .. Kit.fmt(Kit.tbl(view.season).number) .. " ends on " .. Kit.date(ends) .. ". The pass starts again then."
 
 	-- Top left: level and XP.
-	Kit.head({ Parent = frame, Text = "LEVEL " .. level, TextSize = 22, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(120, 28) })
+	Kit.head({ Parent = frame, Text = "LEVEL " .. level, TextSize = T.Text.Title, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(120, 28) })
 	local into = Kit.num(pass.xp) - level * perLevel
 	local finished = level >= #rows and #rows > 0
 	Kit.bar({ Parent = frame, Position = UDim2.fromOffset(128, 6), Size = UDim2.fromOffset(200, 16), Fill = if finished then 1 else into / perLevel })
@@ -75,7 +75,7 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 	if paid then
 		Kit.tag({ Parent = frame, Text = "PAID TRACK: OPEN", Color = T.Slime, AnchorPoint = corner.AnchorPoint, Position = UDim2.new(1, -6, 0, 10), Tilt = 2 })
 	elseif tokens > 0 then
-		Kit.button({ Parent = frame, Text = "USE PASS TOKEN", TextSize = 14, AnchorPoint = corner.AnchorPoint, Position = corner.Position, Size = UDim2.fromOffset(170, 48), Tilt = 1,
+		Kit.button({ Parent = frame, Text = "USE PASS TOKEN", TextSize = T.Text.Small, AnchorPoint = corner.AnchorPoint, Position = corner.Position, Size = UDim2.fromOffset(170, T.Tap), Tilt = 1,
 			OnClick = function()
 				Kit.confirm(layer, { Title = "Use your battle pass token?", Lines = { "It opens the paid reward track for this season.", seasonLine }, Yes = "USE IT", No = "CANCEL",
 					OnYes = function()
@@ -87,8 +87,8 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 					end })
 			end })
 	elseif product and product.forSale == true then
-		local _, label = Kit.button({ Parent = frame, Text = "GET PAID TRACK", TextSize = 14, Color = T.Paper, AnchorPoint = corner.AnchorPoint, Position = corner.Position,
-			Size = UDim2.fromOffset(170, 48), Tilt = 1,
+		local _, label = Kit.button({ Parent = frame, Text = "GET PAID TRACK", TextSize = T.Text.Small, Color = T.Paper, AnchorPoint = corner.AnchorPoint, Position = corner.Position,
+			Size = UDim2.fromOffset(170, T.Tap), Tilt = 1,
 			OnClick = function()
 				Buy.confirm(layer, { Name = "the paid pass track", Kind = "product", Id = product.productId, Intent = { kind = "pass" },
 					Grants = { Kit.str(product.desc, "Opens the paid reward track for this season."), seasonLine .. " Unclaimed rewards are added for you when the season ends." } })
@@ -103,16 +103,16 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 	end
 
 	-- The two row labels and the level scroller.
-	Kit.head({ Parent = frame, Text = "FREE", TextSize = 14, Color = T.Desk, Position = UDim2.fromOffset(0, 84), Size = UDim2.fromOffset(44, 86) })
-	Kit.head({ Parent = frame, Text = "PAID", TextSize = 14, Color = T.Desk, Position = UDim2.fromOffset(0, 174), Size = UDim2.fromOffset(44, 86) })
+	Kit.head({ Parent = frame, Text = "FREE", TextSize = T.Text.Small, Color = T.Desk, Position = UDim2.fromOffset(0, 84), Size = UDim2.fromOffset(44, 86) })
+	Kit.head({ Parent = frame, Text = "PAID", TextSize = T.Text.Small, Color = T.Desk, Position = UDim2.fromOffset(0, 174), Size = UDim2.fromOffset(44, 86) })
 	local scroll = Kit.scroller({ Parent = frame, Name = "Levels", Sideways = true, Gap = 6, Position = UDim2.fromOffset(46, 56), Size = UDim2.new(1, -46, 0, 216) })
 
 	local function cell(column: Instance, track: string, row: { [string]: any }, y: number)
 		local rowLevel: number = row.level
-		local _, face = Ui.sticker({ Parent = column, Name = track, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -3, 0, 84), Stroke = 3, Shadow = 3 })
+		local _, face = Ui.sticker({ Parent = column, Name = track, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -3, 0, 84), Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small })
 		local function fill()
 			Kit.clear(face)
-			Kit.text({ Parent = face, Text = rewardText(if track == "free" then row.free else row.paid), TextSize = 14, XAlign = Enum.TextXAlignment.Center,
+			Kit.text({ Parent = face, Text = rewardText(if track == "free" then row.free else row.paid), TextSize = T.Text.Small, XAlign = Enum.TextXAlignment.Center,
 				Position = UDim2.fromOffset(3, 2), Size = UDim2.new(1, -6, 0, 34) })
 			local spot = { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8) }
 			if isClaimed(pass, track, rowLevel) then
@@ -124,7 +124,7 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 				Kit.text({ Parent = face, Text = "Paid track", Wrap = false, Color = T.Desk, XAlign = Enum.TextXAlignment.Center,
 					AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = UDim2.new(1, 0, 0, 18) })
 			else
-				Kit.button({ Parent = face, Text = "CLAIM", TextSize = 15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), Size = UDim2.fromOffset(74, 48),
+				Kit.button({ Parent = face, Text = "CLAIM", TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), Size = UDim2.fromOffset(74, T.Tap),
 					OnClick = function(button: Instance)
 						Kit.call(button, "pass.claim", { level = rowLevel, track = track }, function(ok, reward)
 							if ok then
@@ -147,7 +147,7 @@ local function draw(frame: Frame, info: { [string]: any }, store: { [string]: an
 			if row.level <= level then
 				Kit.tag({ Parent = column, Text = "LV " .. row.level, Color = T.Slime, Width = 54, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -2, 0, 0) })
 			else
-				Kit.head({ Parent = column, Text = "LV " .. row.level, TextSize = 14, Color = T.Desk, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(1, -3, 0, 24) })
+				Kit.head({ Parent = column, Text = "LV " .. row.level, TextSize = T.Text.Small, Color = T.Desk, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(1, -3, 0, 24) })
 			end
 			cell(column, "free", row, 28)
 			cell(column, "paid", row, 116)
@@ -166,7 +166,7 @@ build = function(frame: Frame)
 	openId += 1
 	local mine = openId
 	Kit.clear(frame)
-	local status = Kit.status(frame, "Unrolling the pass...")
+	local status = Kit.status(frame, "Loading...")
 	Kit.fetch("pass.info", nil, function(ok, info)
 		if mine ~= openId or not frame.Parent then
 			return

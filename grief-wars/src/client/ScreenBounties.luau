@@ -35,7 +35,7 @@ local function loginColumn(root: Frame, box: Frame, login: { [string]: any })
 	local streak = math.floor(Kit.num(login.streak))
 	Kit.text({ Parent = box, Wrap = false, Color = T.Desk, Position = UDim2.fromOffset(2, 28), Size = UDim2.new(1, -4, 0, 18),
 		Text = if streak == 1 then "Day 1 of your streak" else "Day " .. streak .. " of your streak" })
-	local scroll = Kit.scroller({ Parent = box, Name = "Ladder", Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -104), Gap = 5 })
+	local scroll = Kit.scroller({ Parent = box, Name = "Ladder", Position = UDim2.fromOffset(0, T.Tap), Size = UDim2.new(1, 0, 1, -104), Gap = 5 })
 	local todayRow: Frame? = nil
 	for index, step in Kit.tbl(login.ladder) do
 		if typeof(step) == "table" then
@@ -46,8 +46,8 @@ local function loginColumn(root: Frame, box: Frame, login: { [string]: any })
 			end
 			local text = table.concat(parts, " + ")
 			local height = Kit.textHeight(text, 110)
-			local face, holder = Kit.row(scroll, math.max(30, height + 8), index, { Stroke = 2, Shadow = 2, Color = if day == today then T.Slime else T.Paper })
-			Kit.head({ Parent = face, Text = if day >= 7 then "7+" else tostring(day), TextSize = 15, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(0, 32, 1, 0) })
+			local face, holder = Kit.row(scroll, math.max(30, height + 8), index, { Stroke = T.Stroke.Thin, Shadow = 2, Color = if day == today then T.Slime else T.Paper })
+			Kit.head({ Parent = face, Text = if day >= 7 then "7+" else tostring(day), TextSize = T.Text.Button, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(0, 32, 1, 0) })
 			Kit.text({ Parent = face, Text = text, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -40, 1, 0) })
 			if day == today then
 				todayRow = holder
@@ -63,7 +63,7 @@ local function loginColumn(root: Frame, box: Frame, login: { [string]: any })
 		end)
 	end
 	if login.ready == true then
-		Kit.button({ Parent = box, Text = "CLAIM TODAY", TextSize = 16, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(160, 48), Tilt = -1,
+		Kit.button({ Parent = box, Text = "CLAIM TODAY", TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(160, T.Tap), Tilt = -1,
 			OnClick = function(button: Instance)
 				Kit.call(button, "daily.claimLogin", nil, function(ok, result)
 					if ok and typeof(result) == "table" then
@@ -77,7 +77,7 @@ local function loginColumn(root: Frame, box: Frame, login: { [string]: any })
 				end)
 			end })
 	else
-		Kit.text({ Parent = box, Text = "Claimed today. A bigger one waits tomorrow. Miss one day? No problem, the streak waits.", Color = T.Desk, YAlign = Enum.TextYAlignment.Top,
+		Kit.text({ Parent = box, Text = "Got it! A bigger one waits tomorrow. Miss a day? The streak waits.", Color = T.Desk, YAlign = Enum.TextYAlignment.Top,
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, 0), Size = UDim2.new(1, -4, 0, 52) })
 	end
 end
@@ -115,7 +115,7 @@ local function spinColumn(root: Frame, box: Frame, data: { [string]: any }, wonI
 	local vipReady = Kit.num(Kit.tbl(view.store).extraDailySpins) > 0 and Kit.tbl(view.daily).vipSpin ~= day
 	local note = ""
 	if spin.freeReady == true or vipReady then
-		Kit.button({ Parent = buttons, Text = if spin.freeReady == true then "FREE SPIN" else "VIP FREE SPIN", TextSize = 16, Size = UDim2.fromOffset(160, 48), Tilt = 1,
+		Kit.button({ Parent = buttons, Text = if spin.freeReady == true then "FREE SPIN" else "VIP FREE SPIN", TextSize = T.Text.Button, Size = UDim2.fromOffset(160, T.Tap), Tilt = 1,
 			OnClick = function(button: Instance)
 				doSpin(button, nil)
 			end })
@@ -127,20 +127,20 @@ local function spinColumn(root: Frame, box: Frame, data: { [string]: any }, wonI
 		local canTicket = Kit.tbl(view.store).restricted ~= true and Kit.num(view.spinTickets) >= tickets
 		local canCoins = Kit.num(view.coins) >= Kit.num(spin.coinPrice)
 		if canTicket then
-			Kit.button({ Parent = buttons, Text = tickets .. (if tickets == 1 then " TICKET" else " TICKETS"), TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(84, 48), LayoutOrder = 1,
+			Kit.button({ Parent = buttons, Text = tickets .. (if tickets == 1 then " TICKET" else " TICKETS"), TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(84, T.Tap), LayoutOrder = 1,
 				OnClick = function(button: Instance)
 					doSpin(button, "ticket")
 				end })
 		end
 		if canCoins then
-			Kit.button({ Parent = buttons, Text = Kit.fmt(spin.coinPrice) .. " COINS", TextSize = 14, Color = T.Paper, Size = UDim2.fromOffset(88, 48), LayoutOrder = 2,
+			Kit.button({ Parent = buttons, Text = Kit.fmt(spin.coinPrice) .. " COINS", TextSize = T.Text.Small, Color = T.Paper, Size = UDim2.fromOffset(88, T.Tap), LayoutOrder = 2,
 				OnClick = function(button: Instance)
 					doSpin(button, "coins")
 				end })
 		end
 		note = if canTicket or canCoins then "Spin again with:" else "Another spin costs " .. Kit.fmt(spin.coinPrice) .. " coins."
 	else
-		note = "The wheel is dizzy. More spins tomorrow!"
+		note = "No spins left. More tomorrow!"
 	end
 	local tableBottom = 28 + (#rows + 1) * rowHeight
 	Kit.text({ Parent = box, Text = note, Color = T.Desk, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(2, tableBottom + 2), Size = UDim2.new(1, -4, 0, if note == "Spin again with:" or spin.freeReady == true or vipReady then 18 else 52) })
@@ -152,7 +152,7 @@ local function bountyColumn(root: Frame, box: Frame, data: { [string]: any }, re
 	for index, bounty in Kit.tbl(data.bounties) do
 		if typeof(bounty) == "table" and index <= 3 then
 			any = true
-			local _, face = Ui.sticker({ Parent = box, Name = Kit.str(bounty.id, "Bounty"), Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -4, 0, 72), Stroke = 3, Shadow = 3,
+			local _, face = Ui.sticker({ Parent = box, Name = Kit.str(bounty.id, "Bounty"), Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -4, 0, 72), Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small,
 				Tilt = if index % 2 == 0 then 0.8 else -0.8 })
 			local target = math.max(1, Kit.num(bounty.target, 1))
 			local progress = math.clamp(Kit.num(bounty.progress), 0, target)
@@ -163,7 +163,7 @@ local function bountyColumn(root: Frame, box: Frame, data: { [string]: any }, re
 			if bounty.claimed == true then
 				Kit.tag({ Parent = face, Text = "DONE", Color = T.Slime, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -10) })
 			elseif bounty.ready == true then
-				Kit.button({ Parent = face, Text = "CLAIM", TextSize = 15, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -2), Size = UDim2.fromOffset(76, 48),
+				Kit.button({ Parent = face, Text = "CLAIM", TextSize = T.Text.Button, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -2), Size = UDim2.fromOffset(76, T.Tap),
 					OnClick = function(button: Instance)
 						Kit.call(button, "daily.claimBounty", { id = bounty.id }, function(ok, result)
 							if ok and typeof(result) == "table" then
@@ -194,7 +194,7 @@ build = function(root: Frame, wonId: string?)
 			Kit.setEnabled(item, false) -- stale buttons stay dead until the fresh numbers arrive
 		end
 	end
-	local status = if first then Kit.status(root, "Checking today's goodies...") else nil
+	local status = if first then Kit.status(root, "Loading...") else nil
 	Kit.fetch("daily.get", nil, function(ok, data)
 		if mine ~= openId or not root.Parent then
 			return

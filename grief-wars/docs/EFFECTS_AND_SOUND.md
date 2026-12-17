@@ -532,3 +532,52 @@ Under everything lies the counter (toast), with a cream plate and mint rim under
 4. **Who records the sounds.** Most of the list can be recorded at home with a phone and the objects named. Generated sounds are possible for the gaps and would be labelled in `ASSETS.md`. This is still the open question from the phase file.
 5. **Music.** Not specified anywhere yet. The mix above leaves room for it but does not need it.
 6. **Arena 1 theme.** Snack Stack is recommended. Confirm before the art pass starts.
+
+---
+
+## Effects as built
+
+What the client code draws today, from parts, default particles, beams, lights and tweens (no assets yet). Nothing here has run in Studio. Code: `src/client/Fx.client.luau` and the `Fx*.luau` modules next to it. Budget numbers are per effect; the whole-screen caps of section D are enforced in `FxKit.luau`.
+
+| Moment | Anticipation | Impact | Follow-through | Budget (normal) |
+| --- | --- | --- | --- | --- |
+| Item use, any item | Closing ring on the user for the wind-up; the prop puffs up over the user's head | White core at the hands, rarity emblem above the user, colour pulse, floor ring, sparks along the aim, shape debris, light, Tap for the user | Dust | 12 to 22 sparks, 6 dust, 2 to 7 debris parts, 1 light |
+| Legendary, Mythic, Divine use | Same, plus the telegraph of its kind | Light column (40 to 80 studs), double ring, more debris; Mythic and Divine one 25% tint for 0.1 s within 60 studs; Divine adds a dark heart, a gold column, gold rays and dark shards; Bump | Motes drifting up | + 12 motes, + up to 13 parts, 1 tint |
+| Thrown item (A1) | The prop flies, spinning, with a white core and a trail; rope for the hook, ray for fast items | White pop, rarity emblem card, ring at the victim's feet, sparks away from the thrower, debris, light; Bump victim, Tap thrower. A miss: small puff only | Dust at the feet; debuff mark pop | 10 sparks, 5 dust, 3 to 8 debris, 1 light, 1 trail |
+| Blast or breaker with a wind-up (A6) | Dark rim, area in the rarity colour, white fill that meets the rim on the beat, centre dot, 4 to 8 countdown markers in the rarity shape, outline on lower layers, "!" on your own head if you are inside; slam items fall in on the beat | White ground flash (2 frames), the prop squashes and springs, ring, sparks, debris, dust, light, Thump within 40 studs, one tint for Mythic and Divine | Motes, debuff mark pop, prop bounces away | 12 to 22 sparks, 10 dust, 8 motes, 4 to 9 debris, 1 light |
+| Line breaker (drills, zips) | A strip exactly over the tiles, filling from the user outward, one marker per tile | Tiles pop 0.04 s apart down the line, each with core and ring; sparks on every second tile | Dust | 6 sparks per second tile, 1 light |
+| Ring breaker (Fat Stomp, Donut Hole) | As a blast, with a paper-coloured safe middle | As a blast | As a blast | As a blast |
+| Cone items | Two dark-rimmed edges and a bar that sweeps to full reach over the wind-up; markers at the far corners; "!" if you are in it | The prop punches forward, core, sparks along the aim, debris, light, Tap or Thump | Dust, debuff mark pop | 12 to 22 sparks, 8 dust, 1 light |
+| Global items | Column on the user, a faint disc over the layer; on every other player: the debuff's mark over their own head and a ring closing on their own feet | Ring from the user; on you: ring, border, Bump | Mark stays (below) | 0 particles before the hit |
+| Sigma Mode | — | Use moment | A rimmed ring follows the giant for 6 s and pops when it ends | 2 parts |
+| Trap placed and armed (A4) | 0.8 to 1.5 s: the trap is see-through and hops, its trigger ring grows to full size | "Ding": white pop and ring when armed | Bobs; rarity badge above it; ring stays | 3 fixed parts per trap |
+| Trap trigger (A4) | The armed ring | White pop, the prop stretches and flips into the air, ring, sparks, rarity debris plus 3 bits in the trap's own colour, light, Bump for the victim | Dust | 8 sparks, 6 dust, 1 light |
+| Roaming things (A7) | Arrive squashed with a ring and emblem; a rimmed zone follows them for their whole life | (the hit is the knock or debuff on the victim) | Pop into a puff when they leave | 2 fixed parts, 2 particles a second |
+| Tile crack and step break (A2) | Server colour, white face flash, 4 crumbs, wobble that speeds up and sinks 0.2 studs | A stand-in tile drops 8 studs and fades in 0.3 s, 6 shards, puff ring | — | 4 crumbs + 6 shards; 30 falling at once; 12 wobbling |
+| Tile break by an item (A3) | The item's telegraph | The stand-in jumps, then drops; ring and one debris piece in the item's rarity colour; Tap within 40 studs, Bump if it was under you | Dust | Particles from 8 tiles per 0.25 s at most |
+| Knockback hit, your view | The attacker's telegraph | White core on the hit side, alert ring at your feet, streaks along the push, Bump (Thump for the biggest) | Skid dust | 8 sparks, 5 dust |
+| Debuff start and end (A5) | — | A ring snaps shut round the head; the mark pops in and stays: three stars, snail, googly glasses, swapping arrows, wheel of dots, antenna | "All clear" ring and motes | 5 motes at each end, 1 board per debuff |
+| Pickup spawn and collect | — | Spawn: pops in, ring, 16-stud light column. Collect: white pop, ring, sparks; the emblem over your head if it was you | Spins and bobs on a glow disc with its rarity badge | 8 motes, 8 sparks, 1 fixed part |
+| Coin collect (A9) | Coins spin and bob | White sparkle, the coin flips up and shrinks, gold ring, 5 small coins, tiny light, "+5" for you | — | 6 parts, 1 light, no shake |
+| Ghost push (A10) | — | White puff at the hands, see-through gust, pale ring, 4 wisps, Tap for the target | — | 4 motes |
+| Ghost tile shake (A10) | Ghost outline on the tile for the 1.5 s, fill growing, wisps, "!" if you stand on it | The tile break | — | 9 motes |
+| Fall and grief (A8) | — | White pop, outlined poof card, goo ring, 46-stud column, confetti in the faller's own colour, "bye" line | Small bits drift up. Griefer: Bump and "+1" rising from the spot. Victim: alert border | 10 sparks + 10 motes + 4 parts |
+| Multi-grief | — | On the griefer, for everyone: column (taller per step), one ring per grief climbing the body, debris fountain, "x2" to "x5" card | Motes | 16 to 28 sparks, 4 to 10 parts, 1 light |
+| Life lost, last life | — | Alert border on your screen | Last life: two alert rings at your feet after the respawn | 0 particles |
+| Respawn protection | — | White pop, ring, outline on the character | A ring at the feet closes over the 2 s and pops when it ends | 10 motes, 1 highlight |
+| Round win (A12) | — | Sparkle rings, white column, outline, "WINNER!" card, spotlight, every camera on the winner for 2.9 s | Confetti: 60 big, then 90 small, in one column above the winner | 150 particles (30 reduced), 1 light |
+| Rising goo (A11) | — | Start: the top line flashes white, goo border | Solid goo, bright top line, dark band, bubbles; border pulses when it is within one layer of you | 12 bubbles a second (3 reduced) |
+
+Rules that hold for all of them:
+- **Reduced effects** switches off shake, tints, borders, lights, dust, small particles, trails, idle bobbing and the tile wobble, and halves big particles. Telegraphs, cores, rings, props, marks and emblems stay.
+- **Quality steps:** reduced (the setting), low (Roblox graphics level 1 to 3, or under 40 fps for 3 s: particles and debris at 60%), normal. It steps back up after 10 s above 55 fps.
+- **Distance:** beyond 80 studs core and ring only; beyond 120 studs nothing except telegraphs that can reach you.
+- **Caps:** 110 pooled parts (decoration stops at 80 so telegraphs always get one), 40 pooled emitters (15 reduced), 600-particle bucket (200 reduced), 6 lights, 12 beams and trails, 40 boards, 60 fixed dressing parts, 6 character outlines.
+- **Rarity shape as debris:** circle = ball, diamond = flat turned square, triangle = flat wedge, star = spinning bar, crown = pointed spike, sunburst = long thin ray. The exact shape is always on the emblem.
+
+Not built, and why:
+- The six fall animations, the winner's dance, the victim squash and the pose hold of hit-stop: they need animation assets or control of other players' characters.
+- The victim's look-down camera on a fall, and the 4 degree push-in for the griefer (the kill feed's field-of-view punch stands in).
+- Goose honk telegraph, goose footsteps, skid lines: the server sends no event for them.
+- Lasting debuff marks on bots: bots have no replicated attributes, so a bot only shows the mark for 0.8 s at the hit.
+- Hand-drawn particle shapes and the hex outline round a breaking tile: need the shared particle sheet and the hex mesh.

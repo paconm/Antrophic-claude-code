@@ -28,7 +28,7 @@ local SWITCHES = {
 local MODE_ORDER = { "Solo", "Duos", "Squads" }
 local RULES = {
 	"2 lives. Fall off the bottom and you lose one.",
-	"Tap the item button to grief. Every item can be beaten.",
+	"Use your item to grief. Every item can be beaten.",
 	"Dark tiles never break. Coin tiles break fast!",
 	"No lives left? Haunt them as a ghost.",
 }
@@ -50,7 +50,7 @@ function Screen.open(root: Frame)
 	local setters: { [string]: (on: boolean) -> () } = {}
 
 	for index, switch in SWITCHES do
-		local _, face = Ui.sticker({ Parent = left, Name = switch.key, Position = UDim2.fromOffset(2, 2 + (index - 1) * 64), Size = UDim2.fromOffset(292, 56), Stroke = 3, Shadow = 3,
+		local _, face = Ui.sticker({ Parent = left, Name = switch.key, Position = UDim2.fromOffset(2, 2 + (index - 1) * 64), Size = UDim2.fromOffset(292, 56), Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small,
 			Tilt = if index % 2 == 0 then 0.8 else -0.8 })
 		Kit.head({ Parent = face, Text = switch.name, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -110, 0, 22) })
 		Kit.text({ Parent = face, Text = switch.hint, Wrap = false, Color = T.Desk, Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -110, 0, 18) })
@@ -58,8 +58,8 @@ function Screen.open(root: Frame)
 		local button: TextButton
 		local label: TextLabel
 		local buttonFace: Frame
-		button, label, buttonFace = Kit.button({ Parent = face, Text = "OFF", TextSize = 18, Color = T.Paper, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0),
-			Size = UDim2.fromOffset(84, 48), OnClick = function()
+		button, label, buttonFace = Kit.button({ Parent = face, Text = "OFF", TextSize = T.Text.Head, Color = T.Paper, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0),
+			Size = UDim2.fromOffset(84, T.Tap), OnClick = function()
 				local want = not value
 				Kit.call(button, "settings.set", { key = switch.key, value = want }, function(ok)
 					if ok and setters[switch.key] then
@@ -84,8 +84,8 @@ function Screen.open(root: Frame)
 
 	-- How to play.
 	local _, how = Ui.sticker({ Parent = root, Name = "HowToPlay", Position = UDim2.fromOffset(314, 4), Size = UDim2.new(1, -320, 1, -12), Tilt = 1.5, Mark = true })
-	Kit.head({ Parent = how, Text = "HOW TO PLAY", TextSize = 14, Color = T.Desk, Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -50, 0, 18) })
-	Kit.head({ Parent = how, Text = "Win by making everyone else fall.", TextSize = 20, Wrap = true, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 50) })
+	Kit.head({ Parent = how, Text = "HOW TO PLAY", TextSize = T.Text.Small, Color = T.Desk, Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -50, 0, 18) })
+	Kit.head({ Parent = how, Text = "Win by making everyone else fall.", TextSize = T.Text.Head, Wrap = true, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 50) })
 	local y = 82
 	for _, rule in RULES do
 		local height = Kit.textHeight(rule, 200)
@@ -99,8 +99,8 @@ function Screen.open(root: Frame)
 		if mine ~= openId or not left.Parent or not ok or info.private ~= true or not isOwner() then
 			return
 		end
-		Kit.head({ Parent = left, Text = "YOUR SERVER'S MODE", TextSize = 14, Color = T.Desk, Position = UDim2.fromOffset(4, 198), Size = UDim2.fromOffset(292, 18) })
-		local row = Kit.frame({ Parent = left, Name = "Modes", Position = UDim2.fromOffset(2, 218), Size = UDim2.fromOffset(296, 48) })
+		Kit.head({ Parent = left, Text = "YOUR SERVER'S MODE", TextSize = T.Text.Small, Color = T.Desk, Position = UDim2.fromOffset(4, 198), Size = UDim2.fromOffset(292, 18) })
+		local row = Kit.frame({ Parent = left, Name = "Modes", Position = UDim2.fromOffset(2, 218), Size = UDim2.fromOffset(296, T.Tap) })
 		Kit.list(row, true, 6)
 		local sizes = Kit.tbl(Kit.tbl(Ui.Config.Modes).TeamSizes)
 		local faces: { [string]: Frame } = {}
@@ -111,7 +111,7 @@ function Screen.open(root: Frame)
 		end
 		for order, mode in MODE_ORDER do
 			if sizes[mode] ~= nil then
-				local _, _, face = Kit.button({ Parent = row, Text = string.upper(mode), TextSize = 15, Color = T.Paper, Size = UDim2.fromOffset(94, 48), LayoutOrder = order,
+				local _, _, face = Kit.button({ Parent = row, Text = string.upper(mode), TextSize = T.Text.Button, Color = T.Paper, Size = UDim2.fromOffset(94, T.Tap), LayoutOrder = order,
 					OnClick = function(button: Instance)
 						Kit.call(button, "mode.set", { mode = mode }, function(done, now)
 							if done then

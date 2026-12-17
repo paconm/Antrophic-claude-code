@@ -36,7 +36,7 @@ local function dot(parent: Instance, color: Color3, px: number, position: UDim2)
 	frame.BackgroundColor3 = color
 	frame.BorderSizePixel = 0
 	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(1, 0)
+	round.CornerRadius = T.Pill
 	round.Parent = frame
 	frame.Parent = parent
 	return frame
@@ -135,7 +135,7 @@ function Reveal.play(layer: Frame, rarity: string, done: () -> ())
 	local centre = UDim2.fromScale(0.5, 0.46)
 	local base = 110
 	local capsule = Ui.hex({ Parent = layer, Px = base, Color = T.Paper, AnchorPoint = Vector2.new(0.5, 0.5), Position = centre, ZIndex = 3 })
-	local question = Ui.label({ Parent = capsule, Text = "?", TextSize = 54, Color = T.Ink, Stroke = 0, ZIndex = 4 })
+	local question = Ui.label({ Parent = capsule, Text = "?", TextSize = T.Text.Shout + 16, Color = T.Ink, Stroke = 0, ZIndex = 4 })
 	Ui.pop(capsule)
 
 	task.spawn(function()

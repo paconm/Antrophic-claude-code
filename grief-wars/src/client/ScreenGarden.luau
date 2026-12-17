@@ -71,8 +71,12 @@ local function seedPicker(slot: number, data: { [string]: any })
 	local overlay = Kit.frame({ Parent = layer, Name = "Picker", ZIndex = 40 })
 	Ui.dimmer(overlay)
 	local _, face = Ui.sticker({ Parent = overlay, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(520, 280) })
-	Kit.head({ Parent = face, Text = "WHAT GOES IN PLOT " .. slot .. "?", TextSize = 20, Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -140, 0, 26) })
-	Kit.button({ Parent = face, Text = "CANCEL", Color = T.Paper, Free = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(110, 48), Tilt = 2,
+	-- Esc / gamepad B close the picker before the screen.
+	overlay.Destroying:Connect(Kit.onBack(function()
+		overlay:Destroy()
+	end))
+	Kit.head({ Parent = face, Text = "WHAT GOES IN PLOT " .. slot .. "?", TextSize = T.Text.Title, Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -140, 0, 26) })
+	Kit.button({ Parent = face, Text = "CANCEL", Color = T.Paper, Free = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(110, T.Tap), Tilt = 2,
 		OnClick = function()
 			overlay:Destroy()
 		end })
@@ -88,8 +92,8 @@ local function seedPicker(slot: number, data: { [string]: any })
 			local row = Kit.row(scroll, math.max(58, height + 32), order)
 			Kit.head({ Parent = row, Text = Kit.str(seed.name, "Seed"), Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(330, 22) })
 			Kit.text({ Parent = row, Text = info, Color = T.Desk, YAlign = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(8, 26), Size = UDim2.fromOffset(330, height) })
-			Kit.button({ Parent = row, Text = if have > 0 then "PLANT (" .. have .. " in bag)" else "PLANT: " .. Kit.fmt(seed.price) .. " coins", TextSize = 14,
-				Color = if have > 0 then T.Slime else T.Paper, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(140, 48),
+			Kit.button({ Parent = row, Text = if have > 0 then "PLANT (" .. have .. " in bag)" else "PLANT: " .. Kit.fmt(seed.price) .. " coins", TextSize = T.Text.Small,
+				Color = if have > 0 then T.Slime else T.Paper, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(140, T.Tap),
 				OnClick = function(button: Instance)
 					Kit.call(button, "garden.plant", { plot = slot, seed = seed.id }, function(ok)
 						if ok then
@@ -110,10 +114,10 @@ local function plotsTab(frame: Frame, data: { [string]: any })
 	table.clear(live)
 	local ripe = math.floor(Kit.num(data.ripe))
 	local count, most = math.floor(Kit.num(data.plotCount)), math.floor(Kit.num(data.maxPlots))
-	Kit.text({ Parent = frame, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(250, 48),
+	Kit.text({ Parent = frame, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(250, T.Tap),
 		Text = string.format("%s  You have %d of %d plots.", if ripe == 0 then "Nothing ripe yet." elseif ripe == 1 then "1 plant is ripe!" else ripe .. " plants are ripe!", count, most) })
 	if ripe > 0 then
-		Kit.button({ Parent = frame, Text = "HARVEST ALL", TextSize = 15, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), Size = UDim2.fromOffset(130, 48), Tilt = -1,
+		Kit.button({ Parent = frame, Text = "HARVEST ALL", TextSize = T.Text.Button, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), Size = UDim2.fromOffset(130, T.Tap), Tilt = -1,
 			OnClick = function(button: Instance)
 				act(button, "garden.harvestAll", nil, function(result)
 					local parts = {}
@@ -128,8 +132,8 @@ local function plotsTab(frame: Frame, data: { [string]: any })
 	end
 	local plotPrice = data.nextPlotPrice
 	if typeof(plotPrice) == "number" then
-		Kit.button({ Parent = frame, Text = "NEW PLOT: " .. Kit.fmt(plotPrice), TextSize = 14, Color = T.Paper, AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, if ripe > 0 then -142 else -4, 0, 0), Size = UDim2.fromOffset(150, 48), Tilt = 1,
+		Kit.button({ Parent = frame, Text = "NEW PLOT: " .. Kit.fmt(plotPrice), TextSize = T.Text.Small, Color = T.Paper, AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, if ripe > 0 then -142 else -4, 0, 0), Size = UDim2.fromOffset(150, T.Tap), Tilt = 1,
 			OnClick = function()
 				Kit.confirm(root or frame, { Title = "Dig a new plot for " .. Kit.fmt(plotPrice) .. " coins?", Lines = { "One more place to grow things, forever." }, Yes = "DIG IT", No = "CANCEL",
 					OnYes = function()
@@ -143,19 +147,19 @@ local function plotsTab(frame: Frame, data: { [string]: any })
 	for index, plot in Kit.tbl(data.plots) do
 		if typeof(plot) == "table" then
 			local slot = math.floor(Kit.num(plot.slot, index))
-			local _, face = Ui.sticker({ Parent = scroll, Name = "Plot" .. slot, LayoutOrder = slot, Stroke = 3, Shadow = 3 })
+			local _, face = Ui.sticker({ Parent = scroll, Name = "Plot" .. slot, LayoutOrder = slot, Stroke = T.Stroke.Mid, Shadow = T.Shadow.Small })
 			if plot.empty == true then
-				Kit.head({ Parent = face, Text = "PLOT " .. slot, TextSize = 14, Color = T.Desk, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 18) })
-				Kit.button({ Parent = face, Text = "PLANT", TextSize = 15, Color = T.Paper, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(104, 48),
+				Kit.head({ Parent = face, Text = "PLOT " .. slot, TextSize = T.Text.Small, Color = T.Desk, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 18) })
+				Kit.button({ Parent = face, Text = "PLANT", TextSize = T.Text.Button, Color = T.Paper, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(104, T.Tap),
 					OnClick = function()
 						seedPicker(slot, data)
 					end })
 			else
-				Kit.head({ Parent = face, Text = Kit.str(plot.name, "Plant"), TextSize = 14, Wrap = true, YAlign = Enum.TextYAlignment.Top, XAlign = Enum.TextXAlignment.Center,
+				Kit.head({ Parent = face, Text = Kit.str(plot.name, "Plant"), TextSize = T.Text.Small, Wrap = true, YAlign = Enum.TextYAlignment.Top, XAlign = Enum.TextXAlignment.Center,
 					Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 32) })
 				local stolen = math.floor(Kit.num(plot.stolen) * 100 + 0.5)
 				if plot.ready == true then
-					Kit.button({ Parent = face, Text = "HARVEST", TextSize = 15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(110, 48),
+					Kit.button({ Parent = face, Text = "HARVEST", TextSize = T.Text.Button, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(110, T.Tap),
 						OnClick = function(button: Instance)
 							act(button, "garden.harvest", { plot = slot }, function(result)
 								return "Harvested: " .. Kit.str(result.text, Kit.reward(result.reward)) .. "!"
@@ -163,7 +167,7 @@ local function plotsTab(frame: Frame, data: { [string]: any })
 						end })
 				else
 					local setFill = Kit.bar({ Parent = face, Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 0, 12) })
-					local label = Kit.text({ Parent = face, Wrap = false, TextSize = 14, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 18) })
+					local label = Kit.text({ Parent = face, Wrap = false, TextSize = T.Text.Small, XAlign = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 18) })
 					table.insert(live, { remaining = Kit.num(plot.remaining), grow = math.max(1, Kit.num(plot.growSeconds, 1)), stolen = stolen, setFill = setFill, label = label })
 				end
 			end
@@ -212,24 +216,24 @@ local function trapsTab(frame: Frame, data: { [string]: any })
 			local row = Kit.row(scroll, 58, index)
 			Kit.head({ Parent = row, Text = name, Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -260, 0, 22) })
 			Kit.text({ Parent = row, Text = "Stops " .. Kit.percent(trap.catch) .. " of raids.", Wrap = false, Color = T.Desk, Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -260, 0, 18) })
-			local spot = { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(136, 48) }
+			local spot = { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(136, T.Tap) }
 			if placed[trap.id] then
 				Kit.tag({ Parent = row, Text = "ON GUARD", Color = T.Slime, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -150, 0.5, 0) })
-				Kit.button({ Parent = row, Text = "PICK UP", TextSize = 14, Color = T.Paper, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
+				Kit.button({ Parent = row, Text = "PICK UP", TextSize = T.Text.Small, Color = T.Paper, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
 					OnClick = function(button: Instance)
 						act(button, "garden.removeTrap", { trap = trap.id }, function()
 							return name .. " is back in your bag."
 						end)
 					end })
 			elseif math.floor(Kit.num(bag[trap.id])) > 0 then
-				Kit.button({ Parent = row, Text = "PUT ON GUARD", TextSize = 14, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
+				Kit.button({ Parent = row, Text = "PUT ON GUARD", TextSize = T.Text.Small, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
 					OnClick = function(button: Instance)
 						act(button, "garden.placeTrap", { trap = trap.id }, function()
 							return name .. " is on guard!"
 						end)
 					end })
 			else
-				Kit.button({ Parent = row, Text = "BUY: " .. Kit.fmt(trap.price) .. " coins", TextSize = 14, Color = T.Paper, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
+				Kit.button({ Parent = row, Text = "BUY: " .. Kit.fmt(trap.price) .. " coins", TextSize = T.Text.Small, Color = T.Paper, AnchorPoint = spot.AnchorPoint, Position = spot.Position, Size = spot.Size,
 					OnClick = function()
 						Kit.confirm(root or frame, { Title = "Buy " .. name .. " for " .. Kit.fmt(trap.price) .. " coins?", Yes = "BUY IT", No = "CANCEL",
 							Lines = { "It stops " .. Kit.percent(trap.catch) .. " of raids and goes on guard right away. It never wears out." },
