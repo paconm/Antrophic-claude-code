@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hex = require(ReplicatedStorage.Shared.Hex)
+local ArenaTheme = require(script.Parent.ArenaTheme) -- how tiles, coins and the goo look
 
 export type Tile = {
 	part: BasePart,
@@ -29,56 +30,13 @@ export type Arena = typeof(setmetatable(
 		tiles: { { [number]: Tile } },
 		folder: Folder,
 		hazard: BasePart,
+		hazardSkin: BasePart, -- the goo's bright top, moved together with the body
 		hazardTop: number,
 		destroyed: boolean,
 		stepBreakTime: number?, -- chaos rounds can shorten the step break
 	},
 	Arena
 ))
-
-local function makeTilePart(top: Vector3, permanent: boolean): BasePart
-	local tileConfig = Config.Tile
-	-- Greybox: a true hexagon made of three slabs turned 60 degrees apart, so gaps measure
-	-- the same as the final tiles will. One hex mesh replaces this in the art pass.
-	local thickness = if permanent then tileConfig.Thickness * 2 else tileConfig.Thickness
-	local side = tileConfig.Width / math.sqrt(3)
-	local centre = CFrame.new(top - Vector3.new(0, thickness / 2, 0))
-	local main: BasePart? = nil
-	for turn = 0, 2 do
-		local part = Instance.new("Part")
-		part.Size = Vector3.new(tileConfig.Width, thickness, side)
-		part.CFrame = centre * CFrame.Angles(0, math.rad(60 * turn), 0)
-		part.Anchored = true
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.CastShadow = false
-		if permanent then
-			-- Recognisable without colour: thicker and a different surface pattern.
-			part.Color = Config.Colors.Permanent
-			part.Material = Enum.Material.DiamondPlate
-			part.Name = "PermanentTile"
-		else
-			part.Color = Config.Colors.Tile
-			part.Material = Enum.Material.SmoothPlastic
-			part.Name = "Tile"
-		end
-		if main then
-			part.Parent = main -- destroyed together with the main slab
-		else
-			main = part
-		end
-	end
-	return main :: BasePart
-end
-
-local function paint(tile: Tile, color: Color3)
-	tile.part.Color = color
-	for _, child in tile.part:GetChildren() do
-		if child:IsA("BasePart") and child.Name ~= "Coin" then
-			child.Color = color
-		end
-	end
-end
 
 -- Islands of 3 tiles. `avoid` holds the layer above, so islands never sit under each other.
 local function pickPermanent(rings: number, share: number, rng: Random, avoid: { [number]: boolean }): { [number]: boolean }
@@ -151,21 +109,10 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 					local top = Vector3.new(origin.X + x, y, origin.Z + z)
 					local key = Hex.key(q, r)
 					local isPermanent = permanent[key] == true
-					local part = makeTilePart(top, isPermanent)
+					local part = ArenaTheme.tile(top, isPermanent, layer)
 					local isCoin = not isPermanent and rng:NextNumber() < Config.CoinTiles.Share
 					if isCoin then
-						local coin = Instance.new("Part")
-						coin.Name = "Coin"
-						coin.Shape = Enum.PartType.Cylinder
-						coin.Size = Vector3.new(0.4, 3, 3)
-						coin.CFrame = CFrame.new(top + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, math.rad(90), 0)
-						coin.Anchored = true
-						coin.CanCollide = false
-						coin.CanQuery = false
-						coin.CastShadow = false
-						coin.Color = Color3.fromRGB(255, 205, 60)
-						coin.Material = Enum.Material.SmoothPlastic
-						coin.Parent = part
+						ArenaTheme.coin(top, part)
 					end
 					part.Parent = folder
 					layerTiles[key] = {
@@ -185,22 +132,9 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 		self.tiles[layer] = layerTiles
 	end
 
-	-- The hazard: a pool of goo below the arena that can rise.
-	local span = (2 * rings + 3) * width
+	-- The hazard: goo below the arena that can rise.
 	self.hazardTop = self:layerTopY(layers) - Config.Tile.FallOutDepth
-	local hazard = Instance.new("Part")
-	hazard.Name = "Goo"
-	hazard.Anchored = true
-	hazard.CanCollide = false
-	hazard.CanQuery = false
-	hazard.CanTouch = false
-	hazard.CastShadow = false
-	hazard.Material = Enum.Material.SmoothPlastic
-	hazard.Color = Config.Colors.Hazard
-	hazard.Transparency = 0.25
-	hazard.Size = Vector3.new(span, 4, span)
-	hazard.Parent = folder
-	self.hazard = hazard
+	self.hazard, self.hazardSkin = ArenaTheme.goo(rings, folder)
 	self:setHazardTop(self.hazardTop)
 
 	folder.Parent = workspace
@@ -213,7 +147,7 @@ end
 
 function Arena.setHazardTop(self: Arena, y: number)
 	self.hazardTop = y
-	self.hazard.CFrame = CFrame.new(self.origin.X, y - self.hazard.Size.Y / 2, self.origin.Z)
+	ArenaTheme.placeGoo(self.hazard, self.hazardSkin, self.origin.X, y, self.origin.Z)
 end
 
 function Arena.tileAt(self: Arena, layer: number, q: number, r: number): Tile?
@@ -261,24 +195,24 @@ function Arena.startBreak(self: Arena, tile: Tile, mode: "step" | "item" | "shak
 	local total: number
 	if timeOverride then
 		total = timeOverride
-		paint(tile, Config.Colors.TileWobble)
+		ArenaTheme.paint(tile.part, Config.Colors.TileWobble)
 	elseif mode == "step" and (self.stepBreakTime or tile.coin) then
 		total = self.stepBreakTime or Config.CoinTiles.BreakTime
-		paint(tile, Config.Colors.TileWobble)
+		ArenaTheme.paint(tile.part, Config.Colors.TileWobble)
 	elseif mode == "step" then
 		total = tileConfig.StepCrackTime + tileConfig.StepWobbleTime
-		paint(tile, Config.Colors.TileCrack)
+		ArenaTheme.paint(tile.part, Config.Colors.TileCrack)
 		task.delay(tileConfig.StepCrackTime, function()
 			if tile.state == "breaking" and not self.destroyed then
-				paint(tile, Config.Colors.TileWobble)
+				ArenaTheme.paint(tile.part, Config.Colors.TileWobble)
 			end
 		end)
 	elseif mode == "shake" then
 		total = Config.Ghost.ShakeWarning
-		paint(tile, Config.Colors.TileWobble)
+		ArenaTheme.paint(tile.part, Config.Colors.TileWobble)
 	else
 		total = tileConfig.ItemBreakTime
-		paint(tile, Config.Colors.TileWobble)
+		ArenaTheme.paint(tile.part, Config.Colors.TileWobble)
 	end
 	task.delay(total, function()
 		if self.destroyed then

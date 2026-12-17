@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Actions = require(script.Parent.Actions)
 local Data = require(script.Parent.Data)
+local Lobby = require(script.Parent.Lobby)
 local Match = require(script.Parent.Match)
 local Progress = require(script.Parent.Progress)
 local Spin = require(script.Parent.Spin)
@@ -46,42 +47,9 @@ PhysicsService:CollisionGroupSetCollidable("GW_Ghost", "GW_Ghost", false)
 Players.RespawnTime = 1
 local normalGravity = workspace.Gravity
 
-local lobbySpawn: SpawnLocation
-
-local function buildLobby()
-	local folder = Instance.new("Folder")
-	folder.Name = "Lobby"
-	local floor = Instance.new("Part")
-	floor.Name = "LobbyFloor"
-	floor.Anchored = true
-	floor.Size = Vector3.new(48, 2, 48)
-	floor.Position = LOBBY_POSITION
-	floor.Color = Config.Colors.Lobby
-	floor.Material = Enum.Material.SmoothPlastic
-	floor.Parent = folder
-	for _, offset in { Vector3.new(24.5, 7, 0), Vector3.new(-24.5, 7, 0), Vector3.new(0, 7, 24.5), Vector3.new(0, 7, -24.5) } do
-		local rail = Instance.new("Part")
-		rail.Name = "Rail"
-		rail.Anchored = true
-		rail.Transparency = 0.6
-		rail.Size = if offset.X ~= 0 then Vector3.new(1, 12, 50) else Vector3.new(50, 12, 1)
-		rail.Position = LOBBY_POSITION + offset
-		rail.Color = Config.Colors.Lobby
-		rail.Parent = folder
-	end
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = LOBBY_POSITION + Vector3.new(0, 1.5, 0)
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Transparency = 1
-	spawn.CanCollide = false
-	spawn.Parent = folder
-	lobbySpawn = spawn
-	folder.Parent = workspace
-end
-buildLobby()
+-- The lobby, the world around the arena and the lighting are built in Lobby.luau.
+local lobbySpawn: SpawnLocation = Lobby.build(LOBBY_POSITION, ARENA_ORIGIN)
+Lobby.world(ARENA_ORIGIN)
 
 ----------------------------------------------------------------------
 -- Services. Optional modules (garden, daily systems, store) start if they are present.

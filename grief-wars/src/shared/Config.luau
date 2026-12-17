@@ -231,4 +231,36 @@ Config.RarityShapes = {
 	Divine = "sunburst",
 }
 
+----------------------------------------------------------------------
+-- Map pass: arena theme 1, "Snack Stack" (docs/EFFECTS_AND_SOUND.md, section E).
+-- World colours only. Break states stay Config.Colors.TileCrack / TileWobble and the goo
+-- stays Config.Colors.Hazard, because the client effects read those.
+----------------------------------------------------------------------
+Config.Theme = {
+	Name = "Snack Stack",
+	-- One light colour per layer, top first. Cool or pale on purpose, so the orange wobble
+	-- warning and the green goo never look like a tile.
+	LayerColors = {
+		Color3.fromHex("FFF1D6"), -- cream cracker
+		Color3.fromHex("9EE0C5"), -- mint wafer
+		Color3.fromHex("C4B5F0"), -- blueberry wafer
+		Color3.fromHex("F7A8B8"), -- strawberry wafer
+	},
+	Permanent = Color3.fromHex("4A3228"), -- dark chocolate biscuit
+	PermanentMark = Color3.fromHex("FFF1D6"), -- the cream ring on top of it
+	CoinMark = Color3.fromRGB(255, 205, 60), -- same gold as the coin itself
+	GooBodyShade = 0.72, -- the goo's side is the hazard colour times this
+	Counter = Color3.fromHex("E9B872"),
+	Plate = Color3.fromHex("FFF1D6"),
+	PlateRim = Color3.fromHex("9EE0C5"),
+	CounterDrop = 130, -- the kitchen counter lies this far below the top layer
+	-- Extra box slabs per tile on top of the one collidable disc. 2 gives a hexagon (3 parts
+	-- per tile); 0 gives round crackers (1 part per tile) if a phone needs it.
+	VisualSlabs = 2,
+	-- Lobby (UI_STYLE palette)
+	Ink = Color3.fromHex("1B1B2F"),
+	Paper = Color3.fromHex("FFF8E7"),
+	Slime = Color3.fromHex("7CE04A"),
+}
+
 return Config

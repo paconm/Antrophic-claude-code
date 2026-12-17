@@ -449,6 +449,79 @@ Then Bath Time (the rubber duck is a strong second landmark and the squeaky soun
 
 One thing to check when the art starts: the arena palette must not sit too close to a rarity colour where they meet. Snack Stack's toast and cheese are near Legendary gold. Keep the arena tones less saturated than the rarity colours, and rely on the rarity shapes, which is why they exist.
 
+
+## Arena and lobby as built (map pass)
+
+Built by script from plain parts: `src/server/ArenaTheme.luau` (tiles, coins, goo, backdrop, lighting), `src/server/Lobby.luau` (lobby), colours in `Config.Theme`. Nothing has run in Studio yet; the checks are listed at the end.
+
+**Brief.** A sunny kitchen counter. Mood: sunny, crunchy, cheeky. Purpose: read the floor in one look, always know which layer and which way you face.
+
+**What the floor says**
+
+| Thing | Look | Why |
+| --- | --- | --- |
+| Layer 1 to 4 | cream `#FFF1D6`, mint `#9EE0C5`, blueberry `#C4B5F0`, strawberry `#F7A8B8`, lightest on top | a hole always shows a different colour than the floor you stand on; all are pale and cool so the yellow crack, the orange wobble and the green goo never look like a tile |
+| Permanent tile | dark chocolate `#4A3228`, twice as thick, a raised cream ring on top | colour, thickness and a mark: never colour alone |
+| Coin tile | a gold plate on the tile under the floating coin; plate and coin go together when collected | readable from above, where the coin itself is seen edge-on |
+| Break states | unchanged: `Config.Colors.TileCrack`, then `TileWobble` | the client effects watch these colours |
+| Goo | a round, solid block of lime jelly that stands on the counter: darker side, bright lip a little wider than the body | the level reads from every layer; not see-through (cheaper, and holes stay readable) |
+
+**Orientation: one landmark per side**, all 150 studs past the largest rim, none collides, none casts a shadow.
+
+| Side | Landmark |
+| --- | --- |
+| West | leaning pancake tower with syrup and a pat of butter (the signature, about 45 studs higher than the top layer) |
+| North | a glass of milk with a bent pink straw |
+| South | a wedge of cheese with a flag on a stick |
+| East | the lobby on its cake stand, with a tall board showing the cracked-hex mark |
+
+Under everything lies the counter (toast), with a cream plate and mint rim under the arena.
+
+**Lobby.** Paper floor with an ink outline, 48 × 48 studs (room for 25). Players spawn in the middle on the cracked-hex mark, facing west: a slime arrow on the floor, then a gate ("NEXT ROUND THIS WAY") high enough to look under, then the arena, then the pancake tower straight behind it. Invisible walls 16 studs high on all four sides (the jump is 7.2); ink kerbs with a slime stripe show them, and the arena side only has a low kerb so the view stays open.
+
+**Light.** Midday, bright ambient, light cream haze, a small colour grade. No bloom, no sun rays, no depth of field. Tiles and dressing cast no shadows; characters do, which shows where a jump lands.
+
+**Part counts** (tiles of the main arena; before = greybox)
+
+| Participants | Tiles | Parts before | Parts now | Collidable before | Collidable now | With round tiles |
+| --- | --- | --- | --- | --- | --- | --- |
+| Starter round | 74 | 227 | 238 | 222 | 74 | 90 |
+| 12 | 381 | 1,162 | 1,229 | 1,143 | 381 | 467 |
+| 13 to 16 | 507 | 1,546 | 1,631 | 1,521 | 507 | 617 |
+| 17 to 19 | 868 | 2,645 | 2,812 | 2,604 | 868 | 1,076 |
+| 20 to 22 | 1,084 | 3,304 | 3,500 | 3,252 | 1,084 | 1,332 |
+| 23 to 25 | 1,324 | 4,035 | 4,284 | 3,972 | 1,324 | 1,636 |
+
+- A hexagon cannot be made from fewer than three plain parts, so a tile is still three: one collidable disc (the hexagon's inner circle) and two visual slabs with collision, touch and raycast switched off. Collidable parts fall by two thirds. The part total rises about 6% because permanent tiles get a ring (2 parts) and coin tiles a plate (1 part).
+- `Config.Theme.VisualSlabs = 0` makes every tile one round disc (last column). Same collision, same rules, but the floor is round crackers with small gaps instead of hexagons. Use it only if a phone test fails.
+- Backdrop: 25 parts, built once per server. Lobby: about 50 parts. Goo: 2 parts.
+- The arena is still built in one go when a round starts; spreading it over frames would change `Match` and was left alone.
+
+**Player flow check (on paper, from the numbers)**
+
+| Question | Result |
+| --- | --- |
+| Sight lines from spawn tiles | Top layer is cream; the default camera sits 12 to 15 studs behind and above the player and nothing but tiles is within 30 studs of the rim, so no dressing can cover a player or a hole. The lobby is the closest object: 30 studs past the largest rim and 15 above the top layer. |
+| Landmark visibility | West, north and south landmarks stand on the counter and reach above the top layer, so they are visible from every layer including the bottom one. The east board sits above the lobby. |
+| Where players pile up | Arena: the permanent islands (by design) and the centre. Lobby: the front kerb under the gate, because that is where the view is. The floor is wide enough for all 25 to stand along it. |
+| Fall readability | Each layer has its own colour, 20 studs apart; the goo is solid green with a bright lip; a character's shadow lands on the tile below it. |
+| From the lobby spawn | Weak point: the lobby floor edge hides the near half of the arena from the spawn point. The far half, the gate and the pancake tower are visible; the whole arena shows from the kerb. |
+
+**Known compromises**
+- The goo is lime jelly, not melted cheese: cheese orange sits too close to the orange wobble warning and to the Alert colour, and the client's grief effects already use `Config.Colors.Hazard`.
+- Collision is up to 0.6 studs short of the visible tile at its six corners, and two of the six edges bulge by under 0.3 studs.
+- Layers are told apart by colour and lightness only. A player who cannot tell mint from strawberry still has the lightness order, but there is no shape cue per layer yet.
+
+**To check in Studio**
+1. Walk off a corner of a tile next to a hole: does the 0.6-stud short collision feel fair? Does standing where three tiles meet hold?
+2. Measure jumps again with `GW_Measure` (flat-to-flat distances are unchanged).
+3. Do new characters face west at the lobby spawn? If not, turn the spawn in `Lobby.build`.
+4. Lighting technology cannot be set by script: choose ShadowMap, or Voxel if phones struggle. Check that haze does not wash out the landmarks (`Atmosphere.Density` in `ArenaTheme.lighting`).
+5. Flicker where the disc and slabs of a tile share a top face (same colour, should be invisible), and on the lobby mark's stacked layers.
+6. Which end of the cheese wedge is the tall one, straw and butter angles, text on the gate beam.
+7. Frame rate and memory with the 25-player arena on a low-end phone profile; if it fails, try `VisualSlabs = 0`.
+8. Zoom the phone camera all the way out on the east rim: does the lobby get in the way?
+
 ---
 
 ## Open decisions for the owner
