@@ -14,6 +14,8 @@ export type Tile = {
 	permanent: boolean,
 	state: "solid" | "breaking" | "gone",
 	top: Vector3, -- centre of the top face
+	breaker: any?, -- whoever started the break; used for grief credit
+	coin: boolean,
 }
 
 local Arena = {}
@@ -29,6 +31,7 @@ export type Arena = typeof(setmetatable(
 		hazard: BasePart,
 		hazardTop: number,
 		destroyed: boolean,
+		stepBreakTime: number?, -- chaos rounds can shorten the step break
 	},
 	Arena
 ))
@@ -71,7 +74,7 @@ end
 local function paint(tile: Tile, color: Color3)
 	tile.part.Color = color
 	for _, child in tile.part:GetChildren() do
-		if child:IsA("BasePart") then
+		if child:IsA("BasePart") and child.Name ~= "Coin" then
 			child.Color = color
 		end
 	end
@@ -145,6 +148,21 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 					local key = Hex.key(q, r)
 					local isPermanent = permanent[key] == true
 					local part = makeTilePart(top, isPermanent)
+					local isCoin = not isPermanent and rng:NextNumber() < Config.CoinTiles.Share
+					if isCoin then
+						local coin = Instance.new("Part")
+						coin.Name = "Coin"
+						coin.Shape = Enum.PartType.Cylinder
+						coin.Size = Vector3.new(0.4, 3, 3)
+						coin.CFrame = CFrame.new(top + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, math.rad(90), 0)
+						coin.Anchored = true
+						coin.CanCollide = false
+						coin.CanQuery = false
+						coin.CastShadow = false
+						coin.Color = Color3.fromRGB(255, 205, 60)
+						coin.Material = Enum.Material.SmoothPlastic
+						coin.Parent = part
+					end
 					part.Parent = folder
 					layerTiles[key] = {
 						part = part,
@@ -154,6 +172,8 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 						permanent = isPermanent,
 						state = "solid",
 						top = top,
+						breaker = nil,
+						coin = isCoin,
 					}
 				end
 			end
@@ -227,14 +247,21 @@ function Arena.solidNeighbours(self: Arena, tile: Tile, reach: number): { Tile }
 end
 
 -- Starts breaking a tile. Permanent tiles never break, whatever asks.
-function Arena.startBreak(self: Arena, tile: Tile, mode: "step" | "item" | "shake"): boolean
+function Arena.startBreak(self: Arena, tile: Tile, mode: "step" | "item" | "shake", by: any?, timeOverride: number?): boolean
 	if tile.permanent or tile.state ~= "solid" or self.destroyed then
 		return false
 	end
 	tile.state = "breaking"
+	tile.breaker = by
 	local tileConfig = Config.Tile
 	local total: number
-	if mode == "step" then
+	if timeOverride then
+		total = timeOverride
+		paint(tile, Config.Colors.TileWobble)
+	elseif mode == "step" and (self.stepBreakTime or tile.coin) then
+		total = self.stepBreakTime or Config.CoinTiles.BreakTime
+		paint(tile, Config.Colors.TileWobble)
+	elseif mode == "step" then
 		total = tileConfig.StepCrackTime + tileConfig.StepWobbleTime
 		paint(tile, Config.Colors.TileCrack)
 		task.delay(tileConfig.StepCrackTime, function()
@@ -275,6 +302,47 @@ function Arena.randomSpawnTile(self: Arena, rng: Random): Tile?
 		end
 	end
 	return nil
+end
+
+-- The tiles an item pattern covers, starting from a centre tile.
+-- pattern = { shape = "single" | "line" | "ring" | "disc", size, layers }
+function Arena.patternTiles(self: Arena, centre: Tile, pattern: { [string]: any }, aim: Vector3): { Tile }
+	local cells: { { number } } = {}
+	local shape = pattern.shape
+	local size = math.floor(pattern.size or 0)
+	if shape == "line" then
+		local width = Config.Tile.Width
+		local seen: { [number]: boolean } = {}
+		for index = 0, math.max(size, 1) - 1 do
+			local point = centre.top + aim * (index * width)
+			local q, r = Hex.fromWorld(point.X - self.origin.X, point.Z - self.origin.Z, width)
+			if not seen[Hex.key(q, r)] then
+				seen[Hex.key(q, r)] = true
+				table.insert(cells, { q, r })
+			end
+		end
+	elseif shape == "ring" or shape == "disc" then
+		for dq = -size, size do
+			for dr = -size, size do
+				local distance = Hex.distance(dq, dr)
+				if (shape == "ring" and distance == size) or (shape == "disc" and distance <= size) then
+					table.insert(cells, { centre.q + dq, centre.r + dr })
+				end
+			end
+		end
+	else
+		table.insert(cells, { centre.q, centre.r })
+	end
+	local found = {}
+	for depth = 0, math.max(pattern.layers or 1, 1) - 1 do
+		for _, cell in cells do
+			local tile = self:tileAt(centre.layer + depth, cell[1], cell[2])
+			if tile then
+				table.insert(found, tile)
+			end
+		end
+	end
+	return found
 end
 
 function Arena.destroy(self: Arena)

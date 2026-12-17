@@ -93,4 +93,142 @@ Config.Colors = {
 	Lobby = Color3.fromRGB(110, 110, 120),
 }
 
+----------------------------------------------------------------------
+-- Phase 2: credit and scoring
+----------------------------------------------------------------------
+Config.Credit = {
+	Window = 6, -- seconds before the fall (spec)
+	MultiWindow = 4, -- griefs this close together count as a double, triple, ...
+}
+
+Config.Score = {
+	PointsPerGrief = 1, -- spec
+	PointsPerWin = 3, -- spec
+}
+
+Config.Coins = {
+	PerGrief = 5, -- griefs on players and on bots both pay (owner decision)
+	GhostGrief = 15,
+	Win = 50,
+	PerOutlasted = 2, -- "outlast pay"
+	Award = 20, -- round awards: Most Griefs, Longest Survivor, Biggest Fail
+	CoinTile = 5,
+	WinStreakBonus = 10, -- times the streak length, capped at 5 wins
+	WinStreakCap = 5,
+}
+
+Config.CoinTiles = {
+	Share = 0.05,
+	BreakTime = 0.4, -- they break faster, which is what makes them risky
+}
+
+-- Provisional owner questions: which rounds count for what.
+Config.Counts = {
+	RankMinHumans = 6, -- rank, leaderboards, battle pass XP from wins
+	UnlockMinHumans = 3, -- item unlock progress
+}
+
+----------------------------------------------------------------------
+-- Phase 3: items
+----------------------------------------------------------------------
+Config.Items = {
+	Cooldown = 12, -- the same for every rarity (spec: rarity never shortens it)
+	LevelBonus = 0.10, -- +10% of the main number per level
+	MaxLevel = 5, -- provisional
+	CommonKnock = 48,
+	BotUseChance = 0.6, -- chance per think that a bot with a ready item and a target uses it
+}
+
+Config.Pickups = {
+	Every = 8, -- seconds, per 12 participants
+	MaxAtOnce = 6,
+	RareChance = 0.25,
+	GrabRange = 3.5,
+}
+
+Config.Debuffs = {
+	SlowFactor = 0.5,
+	GiantScale = 2,
+}
+
+----------------------------------------------------------------------
+-- Phase 4: spin and unlocks
+----------------------------------------------------------------------
+Config.Rarities = { "Common", "Rare", "Epic", "Legendary", "Mythic", "Divine" }
+
+Config.Spin = {
+	Base = { Common = 60, Rare = 27.5, Epic = 10, Legendary = 2, Mythic = 0.5 }, -- spec
+	PityPerGrief = 0.1, -- spec
+	PityPerRound = 0.1, -- spec
+	PityPerWin = 0.3, -- spec
+	PickTime = 8,
+	StarterPickTime = 5,
+	Cards = 3,
+}
+
+Config.Unlocks = {
+	LegendaryWins = 3, -- spec
+	MythicStreak = 10, -- spec
+}
+
+----------------------------------------------------------------------
+-- Phase 5: rank, season, battle pass
+----------------------------------------------------------------------
+Config.Season = {
+	LengthDays = 28, -- provisional
+	Epoch = 1767225600, -- 1 January 2026 UTC; season 1 starts here
+}
+
+Config.Ranks = {
+	{ name = "Bronze", points = 0 },
+	{ name = "Silver", points = 30 },
+	{ name = "Gold", points = 80 },
+	{ name = "Platinum", points = 160 },
+	{ name = "Diamond", points = 280 },
+	{ name = "Menace", points = 450 },
+	{ name = "Chaos Lord", points = 700 },
+	{ name = "Grief God", points = 1000 },
+}
+
+Config.Pass = {
+	XpPerPoint = 10,
+	XpPerLevel = 100,
+	Levels = 30,
+}
+
+----------------------------------------------------------------------
+-- Phase 9: modes and chaos
+----------------------------------------------------------------------
+Config.Chaos = {
+	EveryRounds = 5, -- provisional
+	Modifiers = { "EveryoneMythic", "LowGravity", "BigHeads", "OneHitTiles" },
+	LowGravity = 70,
+	OneHitBreakTime = 0.2,
+	HeadScale = 2.5,
+}
+
+Config.Modes = {
+	Default = "Solo",
+	TeamSizes = { Solo = 1, Duos = 2, Squads = 4 },
+}
+
+Config.RarityColors = {
+	Common = Color3.fromHex("B8BDC7"),
+	Rare = Color3.fromHex("3D9BFF"),
+	Epic = Color3.fromHex("B45CFF"),
+	Legendary = Color3.fromHex("FFC93C"),
+	Mythic = Color3.fromHex("FF3D7F"),
+	Divine = Color3.fromHex("39E6E0"),
+}
+
+-- Shape that always goes with the colour.
+Config.RarityShapes = {
+	Common = "circle",
+	Rare = "diamond",
+	Epic = "triangle",
+	Legendary = "star",
+	Mythic = "crown",
+	Divine = "sunburst",
+}
+
 return Config

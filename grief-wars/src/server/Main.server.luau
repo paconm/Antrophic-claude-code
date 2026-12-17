@@ -1,5 +1,6 @@
 --!strict
--- Server entry: lobby, the round loop, starter rounds for new players, ghost requests.
+-- Server entry: lobby, saved data, the round loop, starter rounds for new players,
+-- spins, modes, chaos rounds and the requests clients may send.
 
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
@@ -7,7 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Actions = require(script.Parent.Actions)
+local Data = require(script.Parent.Data)
 local Match = require(script.Parent.Match)
+local Progress = require(script.Parent.Progress)
+local Spin = require(script.Parent.Spin)
 
 local ARENA_ORIGIN = Vector3.new(0, 200, 0)
 local LOBBY_POSITION = Vector3.new(140, 215, 0)
@@ -15,12 +20,15 @@ local LOBBY_POSITION = Vector3.new(140, 215, 0)
 local STARTER_ORIGIN = Vector3.new(140, 200, 160)
 local STARTER_SPACING = 90
 
+local IS_PRIVATE = game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0
+
 local currentMatch: Match.Match? = nil
 local matchOf: { [Player]: Match.Match } = {}
 local inStarter: { [Player]: boolean } = {}
-local starterDone: { [Player]: boolean } = {}
 local starterSlots: { [number]: boolean } = {}
 local lastRequest: { [Player]: number } = {}
+local roundNumber = 0
+local serverMode = Config.Modes.Default
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -36,6 +44,7 @@ PhysicsService:CollisionGroupSetCollidable("GW_Alive", "GW_Ghost", false)
 PhysicsService:CollisionGroupSetCollidable("GW_Ghost", "GW_Ghost", false)
 
 Players.RespawnTime = 1
+local normalGravity = workspace.Gravity
 
 local lobbySpawn: SpawnLocation
 
@@ -75,19 +84,39 @@ end
 buildLobby()
 
 ----------------------------------------------------------------------
--- Players
+-- Services. Optional modules (garden, daily systems, store) start if they are present.
 ----------------------------------------------------------------------
 
--- Until saved data exists (Phase 5) every player counts as new once per server.
-local function isNewPlayer(player: Player): boolean
-	return not starterDone[player]
+Actions.start()
+Data.start()
+Spin.start()
+Progress.start()
+for _, name in { "Store", "Daily", "Garden" } do
+	local module = script.Parent:FindFirstChild(name)
+	if module and module:IsA("ModuleScript") then
+		local ok, problem = pcall(function()
+			local service = (require :: any)(module)
+			service.start()
+		end)
+		if not ok then
+			warn("GRIEF WARS: could not start " .. name .. ":", problem)
+		end
+	end
 end
+
+----------------------------------------------------------------------
+-- Players
+----------------------------------------------------------------------
 
 local function setLobbyHud(player: Player, phase: string, ends: number)
 	player:SetAttribute("GW_Phase", phase)
 	player:SetAttribute("GW_PhaseEnds", ends)
 	player:SetAttribute("GW_State", "lobby")
 	player:SetAttribute("GW_Banner", "")
+end
+
+local function context(starter: boolean, chaos: string?): Progress.Context
+	return { private = IS_PRIVATE, chaos = chaos ~= nil, starter = starter }
 end
 
 local function tryJoinRunning(player: Player)
@@ -98,6 +127,7 @@ local function tryJoinRunning(player: Player)
 	end
 end
 
+-- A player's very first join: a quick spin, then a short round against bots.
 local function runStarter(player: Player)
 	inStarter[player] = true
 	local slot = 1
@@ -105,7 +135,15 @@ local function runStarter(player: Player)
 		slot += 1
 	end
 	starterSlots[slot] = true
-	local match = Match.new({
+
+	Spin.offer(player, Config.Spin.StarterPickTime, false)
+	local deadline = now() + Config.Spin.StarterPickTime
+	while now() < deadline and not Spin.hasPicked(player) and player.Parent do
+		task.wait(0.1)
+	end
+	local loadout = Spin.resolve(player)
+
+	local built, match = pcall(Match.new, {
 		origin = STARTER_ORIGIN + Vector3.new(0, 0, (slot - 1) * STARTER_SPACING),
 		rings = Config.Starter.Rings,
 		layers = Config.Starter.Layers,
@@ -113,22 +151,40 @@ local function runStarter(player: Player)
 		botCount = Config.Starter.Bots,
 		isStarter = true,
 		hazardStartAfter = Config.Starter.HazardStartAfter,
+		loadouts = if loadout then { [player] = loadout } else nil,
+		botMaxRarity = "Common",
+		onResult = function(who: Player, result: Match.Result)
+			-- The starter round pays coins but does not count for unlocks or rank.
+			local profile = Data.get(who)
+			if profile then
+				profile.coins += result.coins
+				Data.changed(who)
+			end
+		end,
 	})
-	matchOf[player] = match
-	local ok, problem = pcall(function()
-		match:run()
-	end)
-	if not ok then
-		warn("GRIEF WARS: starter round failed:", problem)
-		match:finish()
+	if built then
+		matchOf[player] = match
+		local ok, problem = pcall(function()
+			match:run()
+		end)
+		if not ok then
+			warn("GRIEF WARS: starter round failed:", problem)
+			match:finish()
+		end
+		if matchOf[player] == match then
+			matchOf[player] = nil
+		end
+	else
+		warn("GRIEF WARS: could not build the starter arena:", match)
 	end
 	starterSlots[slot] = nil
-	if matchOf[player] == match then
-		matchOf[player] = nil
-	end
 	inStarter[player] = nil
 	if player.Parent then
-		starterDone[player] = true
+		local profile = Data.get(player)
+		if profile then
+			profile.tutorialDone = true
+			Data.changed(player)
+		end
 		setLobbyHud(player, "waiting", 0)
 		task.wait(1.5) -- the fresh lobby character loads first, so the player is moved only once
 		tryJoinRunning(player)
@@ -139,9 +195,15 @@ local function onPlayerAdded(player: Player)
 	-- Templates often ship with their own spawn; always use the lobby's.
 	player.RespawnLocation = lobbySpawn
 	setLobbyHud(player, "waiting", 0)
-	if isNewPlayer(player) then
-		task.spawn(runStarter, player)
+	inStarter[player] = true -- held back from the main round until the profile is known
+	local profile = Data.load(player)
+	if not player.Parent then
+		return
+	end
+	if not profile.tutorialDone then
+		runStarter(player)
 	else
+		inStarter[player] = nil
 		tryJoinRunning(player)
 	end
 end
@@ -158,24 +220,53 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	matchOf[player] = nil
 	inStarter[player] = nil
-	starterDone[player] = nil
 	lastRequest[player] = nil
 end)
 
--- Ghost requests: the only thing a client may ask for in this phase.
-Remotes.get("GhostAction").OnServerEvent:Connect(function(player, action)
-	if action ~= "Push" and action ~= "Shake" then
-		return
-	end
+-- In-round requests. Each is rate-limited; the match checks everything else.
+local function allowed(player: Player, gap: number): boolean
 	local t = os.clock()
-	if t - (lastRequest[player] or 0) < 0.2 then
-		return
+	if t - (lastRequest[player] or 0) < gap then
+		return false
 	end
 	lastRequest[player] = t
+	return true
+end
+
+Remotes.get("GhostAction").OnServerEvent:Connect(function(player, action)
+	if (action ~= "Push" and action ~= "Shake") or not allowed(player, 0.2) then
+		return
+	end
 	local match = matchOf[player]
 	if match then
 		match:ghostAction(player, action :: string)
 	end
+end)
+
+Remotes.get("UseItem").OnServerEvent:Connect(function(player, slot, aim)
+	if (slot ~= "main" and slot ~= "pickup") or typeof(aim) ~= "Vector3" or not allowed(player, 0.15) then
+		return
+	end
+	local match = matchOf[player]
+	if match then
+		match:useItemFromPlayer(player, slot :: string, aim)
+	end
+end)
+
+-- Private server owners choose the mode (solo, duos, squads).
+Actions.register("mode.set", function(player, args)
+	if not IS_PRIVATE or player.UserId ~= game.PrivateServerOwnerId then
+		return false, "Only the private server owner can change the mode"
+	end
+	if typeof(args.mode) ~= "string" or not Config.Modes.TeamSizes[args.mode] then
+		return false, "Unknown mode"
+	end
+	serverMode = args.mode
+	return true, serverMode
+end)
+
+Actions.register("server.info", function(_player, _args)
+	return true, { private = IS_PRIVATE, mode = serverMode, round = roundNumber, chaosEvery = Config.Chaos.EveryRounds }
 end)
 
 ----------------------------------------------------------------------
@@ -185,7 +276,7 @@ end)
 local function waitingPlayers(): { Player }
 	local list = {}
 	for _, player in Players:GetPlayers() do
-		if not inStarter[player] then
+		if not inStarter[player] and Data.get(player) then
 			table.insert(list, player)
 		end
 	end
@@ -202,53 +293,92 @@ local function sizeFor(participants: number): (number, number)
 	return last.rings, last.layers
 end
 
+local rng = Random.new()
+
 while true do
 	while #waitingPlayers() == 0 do
 		task.wait(1)
 	end
 
+	roundNumber += 1
+	local chaos: string? = nil
+	if roundNumber % Config.Chaos.EveryRounds == 0 then
+		chaos = Config.Chaos.Modifiers[rng:NextInteger(1, #Config.Chaos.Modifiers)]
+	end
+	local counts = not IS_PRIVATE and chaos == nil
+
+	-- Intermission. Everyone present gets a spin; latecomers get one as they arrive.
 	local ends = now() + Config.Round.Intermission
 	while now() < ends do
 		for _, player in waitingPlayers() do
 			setLobbyHud(player, "intermission", ends)
+			player:SetAttribute("GW_Chaos", chaos or "")
+			player:SetAttribute("GW_Mode", serverMode)
+			if not Spin.hasOffer(player) and ends - now() > 3 then
+				Spin.offer(player, math.min(Config.Spin.PickTime, ends - now()), counts)
+			end
 		end
 		task.wait(0.5)
 	end
 
 	local humans = waitingPlayers()
-	if #humans > 0 then
-		local participants = math.min(Config.Bots.FillTo(#humans), Config.Round.MaxPlayers)
-		local rings, layers = sizeFor(participants)
-		local built, match = pcall(Match.new, {
-			origin = ARENA_ORIGIN,
-			rings = rings,
-			layers = layers,
-			humans = humans,
-			botCount = participants - #humans,
-			isStarter = false,
-			hazardStartAfter = Config.Hazard.StartAfter,
-		})
-		if not built then
-			warn("GRIEF WARS: could not build the arena:", match)
-			task.wait(5)
-			continue
+	if #humans == 0 then
+		continue
+	end
+	local loadouts: { [Player]: Match.Loadout } = {}
+	for _, player in humans do
+		local loadout = Spin.resolve(player)
+		if loadout then
+			loadouts[player] = loadout
 		end
-		currentMatch = match
-		for _, player in humans do
-			matchOf[player] = match
-		end
-		local ok, problem = pcall(function()
-			match:run()
-		end)
-		if not ok then
-			warn("GRIEF WARS: round failed:", problem)
-			match:finish()
-		end
-		currentMatch = nil
-		for player, playerMatch in matchOf do
-			if playerMatch == match then
-				matchOf[player] = nil
-			end
+	end
+
+	local teamSize = Config.Modes.TeamSizes[serverMode] or 1
+	local participants = math.min(Config.Bots.FillTo(#humans), Config.Round.MaxPlayers)
+	if teamSize > 1 then
+		participants = math.ceil(participants / teamSize) * teamSize
+	end
+	local rings, layers = sizeFor(participants)
+	local roundChaos = chaos
+	local built, match = pcall(Match.new, {
+		origin = ARENA_ORIGIN,
+		rings = rings,
+		layers = layers,
+		humans = humans,
+		botCount = math.max(participants - #humans, 0),
+		isStarter = false,
+		hazardStartAfter = Config.Hazard.StartAfter,
+		teamSize = teamSize,
+		chaos = roundChaos,
+		loadouts = loadouts,
+		onResult = function(who: Player, result: Match.Result)
+			Progress.applyResult(who, result :: any, context(false, roundChaos))
+		end,
+	})
+	if not built then
+		warn("GRIEF WARS: could not build the arena:", match)
+		task.wait(5)
+		continue
+	end
+	if roundChaos == "LowGravity" then
+		workspace.Gravity = Config.Chaos.LowGravity
+	end
+	currentMatch = match
+	for _, player in humans do
+		matchOf[player] = match
+	end
+	local ok, problem = pcall(function()
+		match:run()
+	end)
+	if not ok then
+		warn("GRIEF WARS: round failed:", problem)
+		match:finish()
+	end
+	workspace.Gravity = normalGravity
+	currentMatch = nil
+	for player, playerMatch in matchOf do
+		if playerMatch == match then
+			matchOf[player] = nil
 		end
 	end
 end
