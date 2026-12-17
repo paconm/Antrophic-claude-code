@@ -76,3 +76,53 @@ See `docs/STORE.md` for the decisions taken there.
 | --- | --- |
 | No art, sound or animation assets exist yet. Effects are built from parts, tweens and default particles; every sound slot is empty and named, ready for audio | `src/client/Fx.client.luau`, `docs/EFFECTS_AND_SOUND.md` |
 | Arena themes are proposals on paper only | `docs/EFFECTS_AND_SOUND.md` |
+
+## Review fixes and known limits
+
+A separate reviewer read all server code (nothing has run in Studio yet). Fixed after that review:
+
+| # | What was wrong | Fix |
+| --- | --- | --- |
+| 1 | One fall could cost both lives on a slow phone | The one-second grace now counts from the real move |
+| 2 | Up to 20 s of waiting when DataStores fail | At most two short tries on an error, then play from memory |
+| 3 | A bot rig with an anchored root could stop every round | Root is unanchored, the call is guarded |
+| 4 | Cosmetics from garden, daily spin and battle pass could not be equipped | Added to the cosmetics catalogue; pass cosmetics work for every season; new "hat" category |
+| 5 | The leaderboard request could hang | Global boards refresh in the background; old rows stay when a read fails |
+| 6 | One error could stop all rounds on a server | The round loop and the starter round restart after an error |
+| 8 | A "%" in a player name could abort a round | Names are inserted as plain text |
+| 9 | Leaving during loading locked the account for 2 minutes | The lock is given back at once |
+| 10 | Quitting mid-round kept the win streak and the kept item | Leaving a round in play counts as a loss |
+| 11 | A chaos or private round could hand out a kept item | Kept items only change in rounds that count |
+| 12 | Wins against bots fed the global streak board | The board uses a streak that only counts rounds with 6+ real players |
+| 13 | A save still locked by another server looked like a wiped account | Clear message; the real save is loaded as soon as the lock frees |
+| 14 | Losing the save lock was silent | The player is told that saving is paused |
+| 15, 16 | One failed save on leaving lost progress; shutdown did not wait for saves | Three tries on leave; shutdown waits for saves (up to 25 s) |
+| 18 | Ticket spins were open where paid random items are restricted | Refused there (coin spins stay: owner question) |
+| 19 | A never-harvested garden paid raiders every day | Loot is limited to what the owner can still really lose |
+| 20 | A raid could be dodged by acting right at join | Garden actions wait for the first inbox merge |
+| 21 | Season started at "13"; no rollover while online; unclaimed pass rewards were wiped | Season 1 starts 1 December 2026 (`Config.Season.Epoch`, set to the launch date); rollover is checked every round; unclaimed rewards are handed out |
+| 22 | Round points and rank points were sent as one number | Round end now also carries `rankPoints` |
+| 23 | The starter round paid coins in private servers | It pays nothing there |
+| 24 | A spin was shown before an "everyone gets a Mythic" round | No spin in that round |
+| 25 | Low gravity could hit a new player's starter round | Low gravity is not picked while a starter round is running (one that starts later in the same round is still affected) |
+| 26 | Late joiners skipped the 3 s item lock | They get the same lock |
+| 27 | A broken number could make coins "not a number" and everything free | Bad numbers are refused; coins, tickets and shards are cleaned on every change |
+| 28 | A flying cheater always won; two could keep a round open forever | Staying outside or far above the arena costs a life; when the goo is far above the top layer everyone left is out |
+| 30 | Broken aim directions were accepted | Refused |
+| 31 | A slow server could overwrite newer data | Only the server holding the lock may write |
+| 34, 35 | Many accounts could fill a garden's inbox; previews could eat the read budget | Raids refused at 20 waiting events; previews cached 10 s |
+| 38 | Freeze, stun and giant stayed through the end banner | Cleared when the round ends |
+| 39 | Permanent islands could stack two layers apart | Islands avoid every layer above |
+| 40 | Bots used items less often than documented | 60% per think, as documented (bots are now more active: check in the playtest) |
+| 44, 45, 47, 49 | Stale kept item after a Divine round; garden events lost on a crash; cooldown floor only in data; late arrivals not counted as real players | All fixed |
+
+Left open on purpose:
+
+| # | What | Why |
+| --- | --- | --- |
+| 7 | Friends list on the server may not work | Needs Studio; the client can now send friend ids as a fallback (each is checked) |
+| 17 | Under 3 real players nothing unlocks, under 6 no rank | Owner decision |
+| 29 | Knockback and some debuffs can be ignored by a modified client | Needs server-side physics checks; plan after the first playtest |
+| 32, 33 | Alt accounts can farm coins with gifts and watering; server hopping gives more spins | Owner decision on how strict to be |
+| 36, 37 | Three parts per tile; per-step cost | Fine for the greybox; one mesh per tile in the art pass, measure on a phone first |
+| 41, 42, 43, 46, 48, 50 | Small edge cases (ghost push vs shield, bots and pickups, team rounds starting short, slow visit list, reserved servers, Studio stop button) | Low impact; listed in the review |

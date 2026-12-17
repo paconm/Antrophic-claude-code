@@ -60,7 +60,8 @@ function Items.get(id: string): Def?
 end
 
 function Items.cooldown(def: Def): number
-	return def.cooldown or Config.Items.Cooldown
+	-- Never below the shared floor, whatever an item definition says.
+	return math.max(def.cooldown or Config.Items.Cooldown, Config.Items.Cooldown)
 end
 
 function Items.levelMult(level: number): number

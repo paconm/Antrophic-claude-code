@@ -30,6 +30,7 @@ export type Participant = {
 	protectedUntil: number,
 	fellAt: number,
 	placedAt: number,
+	awaySince: number?, -- since when an alive player has been outside the arena (or had no body)
 	outAt: number,
 	jumpFrom: Vector3?,
 	diedConnection: RBXScriptConnection?,
@@ -75,6 +76,7 @@ export type Result = {
 	placement: number,
 	humans: number,
 	participants: number,
+	rankPoints: number?, -- what the round gave toward rank (0 when it did not count)
 }
 
 export type Options = {
@@ -89,7 +91,7 @@ export type Options = {
 	chaos: string?,
 	loadouts: { [Player]: Loadout }?,
 	botMaxRarity: string?, -- bots never roll above this
-	onResult: ((Player, Result) -> ())?,
+	onResult: ((Player, Result) -> number?)?, -- may return the rank points the round gave
 }
 
 local Match = {}
@@ -335,11 +337,13 @@ function Match.place(self: Match, p: Participant, protect: boolean)
 	local tile = self.arena:randomSpawnTile(self.rng)
 	local spot = (if tile then tile.top else self.options.origin) + Vector3.new(0, 4, 0)
 	p.placedAt = now()
+	p.awaySince = nil
 	p.jumpFrom = nil
 	local player = p.player
 	if player then
 		-- Make sure the tiles exist on the player's device before the character arrives,
 		-- and let that device stop the falling speed (it owns the character's physics).
+		p.placedAt = now() + 4 -- not judged at all until the move below has happened
 		task.spawn(function()
 			pcall(function()
 				player:RequestStreamAroundAsync(spot, 2)
@@ -348,6 +352,7 @@ function Match.place(self: Match, p: Participant, protect: boolean)
 				model:PivotTo(CFrame.new(spot))
 				Remotes.get("Settle"):FireClient(player)
 			end
+			p.placedAt = now() -- the one-second grace counts from the real move
 		end)
 	else
 		model:PivotTo(CFrame.new(spot))
@@ -472,6 +477,11 @@ function Match.addHuman(self: Match, player: Player)
 	for _, attribute in { "GW_PushReady", "GW_ShakeReady", "GW_ItemReady" } do
 		player:SetAttribute(attribute, 0)
 	end
+	if self.phase == "play" then
+		-- Dropping into a running round: the same short item lock as at the start.
+		p.itemReady = now() + 3
+		player:SetAttribute("GW_ItemReady", p.itemReady)
+	end
 	for _, kind in { "stun", "slow", "blind", "invert", "freeze", "walk" } do
 		player:SetAttribute("GW_D_" .. kind, 0)
 	end
@@ -523,7 +533,10 @@ function Match.addBot(self: Match, name: string)
 	model.Parent = self.arena.folder
 	local root = self:rootOf(p)
 	if root then
-		root:SetNetworkOwner(nil)
+		root.Anchored = false
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
 	end
 	self:applyState(p)
 	self:place(p, false)
@@ -1080,7 +1093,7 @@ function Match.thinkBot(self: Match, p: Participant, t: number)
 
 	if nearest and nearestPosition and not blind and nearestDistance < 30 and self.phase == "play" and t - self.playStarted > 4 then
 		local aim = (nearestPosition - feet) * FLAT
-		if aim.Magnitude > 0.1 and self.rng:NextNumber() < Config.Items.BotUseChance * Config.Bots.ThinkEvery then
+		if aim.Magnitude > 0.1 and self.rng:NextNumber() < Config.Items.BotUseChance then
 			if not self:useItem(p, "main", aim.Unit) and p.pickupId then
 				self:useItem(p, "pickup", aim.Unit)
 			end
@@ -1214,6 +1227,15 @@ function Match.step(self: Match, dt: number)
 		end
 		self:stepTrapsAndRoamers(dt, t)
 		self:stepPickups(t)
+		-- Hard stop: the goo is far above the top layer, so nobody can honestly be standing.
+		if arena.hazardTop > arena.origin.Y + 25 then
+			for _, p in self.participants do
+				if p.state == "alive" then
+					p.lives = 1
+					self:loseLife(p, false)
+				end
+			end
+		end
 	end
 
 	for _, p in self.participants do
@@ -1222,13 +1244,38 @@ function Match.step(self: Match, dt: number)
 		end
 		local feet = self:feetOf(p)
 		local humanoid = self:humanoidOf(p)
-		if not feet or not humanoid or humanoid.Health <= 0 then
-			continue
-		end
 		-- Just moved: the old falling position can still arrive for a moment. Ignore it,
 		-- or one fall would cost both lives.
 		if t - p.placedAt < 1 then
 			continue
+		end
+		if not feet or not humanoid or humanoid.Health <= 0 then
+			-- An alive player with no body for a long time would keep the round open forever.
+			if p.state == "alive" and playing and not p.isBot then
+				p.awaySince = p.awaySince or t
+				if t - p.awaySince > 8 then
+					p.awaySince = nil
+					p.placedAt = t
+					self:loseLife(p, false)
+				end
+			end
+			continue
+		end
+		if p.state == "alive" and playing then
+			-- The server cannot stop a modified phone from flying, but it can refuse to let
+			-- that win: staying outside or far above the arena costs a life.
+			local stretch = math.max(1, 196.2 / math.max(workspace.Gravity, 1))
+			local flatOff = ((feet - arena.origin) * FLAT).Magnitude
+			local outside = flatOff > (arena.rings + 2) * Config.Tile.Width or feet.Y > arena.origin.Y + 14 * stretch
+			if outside then
+				p.awaySince = p.awaySince or t
+				if t - p.awaySince > 2 * stretch then
+					self:loseLife(p, true)
+					continue
+				end
+			else
+				p.awaySince = nil
+			end
 		end
 		if feet.Y < arena.hazardTop then
 			if p.state == "alive" and playing then
@@ -1325,9 +1372,6 @@ function Match.run(self: Match): string?
 		self:finish()
 		return nil
 	end
-	local startHumans = self.humansAtStart
-	local startParticipants = #self.participants
-
 	self.phaseEnds = now() + Config.Round.Countdown
 	local last = now()
 	while now() < self.phaseEnds do
@@ -1338,6 +1382,9 @@ function Match.run(self: Match): string?
 		task.wait(0.1)
 	end
 
+	-- Counted after the countdown, so players who arrived a second late still make the round count.
+	local startHumans = self.humansAtStart
+	local startParticipants = #self.participants
 	self.phase = "play"
 	self.playStarted = now()
 	self.nextPickup = self.playStarted + Config.Pickups.Every
@@ -1416,6 +1463,14 @@ function Match.run(self: Match): string?
 
 	self.phase = "ended"
 	self.phaseEnds = now() + Config.Round.EndBanner
+	-- Nobody stays frozen, stunned or giant through the end banner.
+	for _, p in self.participants do
+		if p.state ~= "out" then
+			self:clearEffects(p)
+			p.buffs = {}
+			p.aura = nil
+		end
+	end
 	local winnerName = best and best.name
 	if best and (options.teamSize or 1) > 1 then
 		local teamNames = {}
@@ -1448,11 +1503,14 @@ function Match.run(self: Match): string?
 				placement = if won then 1 else math.max(2, startParticipants - p.outlasted),
 				humans = startHumans,
 				participants = startParticipants,
+				rankPoints = 0,
 			}
 			if options.onResult then
-				local ok, problem = pcall(options.onResult, player, result)
+				local ok, answer = pcall(options.onResult, player, result)
 				if not ok then
-					warn("GRIEF WARS: saving a round result failed:", problem)
+					warn("GRIEF WARS: saving a round result failed:", answer)
+				elseif typeof(answer) == "number" then
+					result.rankPoints = answer
 				end
 			end
 			roundEnd:FireClient(player, { winner = winnerName, you = result, board = board, chaos = options.chaos })

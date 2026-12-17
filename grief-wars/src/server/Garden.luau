@@ -19,6 +19,9 @@ local SNAP_EVERY = 20 -- shortest time between two snapshot writes for one playe
 local INBOX_MAX = 40 -- events waiting in one inbox
 local SNAP_CACHE = 30 -- seconds a friend's snapshot is reused for the visit list
 local VISIT_GAP = 1.5 -- seconds between two visit actions of one player (protects the DataStore budget)
+local PREVIEW_CACHE = 10 -- seconds a snapshot is reused for raid previews (protects the read budget)
+local RAID_EVENTS_MAX = 20 -- raids are refused once this many events wait in one inbox
+local RAIDERS_MAX = 60 -- different raiders remembered per garden per day
 local CLOSED = "The garden gate is stuck right now. Try again later!"
 
 local function getStore(name: string): DataStore?
@@ -120,6 +123,18 @@ local function stolenOf(plot: any): number
 	return math.clamp(num(plot.stolen), 0, GardenDefs.Raid.DayCap)
 end
 
+-- Coins raiders can still take in total: each plot only up to the cap, minus what is gone.
+local function raidableValue(garden: any): number
+	local value = 0
+	for _, plot in garden.plots do
+		local seed = typeof(plot) == "table" and GardenDefs.seed(plot.seed)
+		if seed then
+			value += GardenDefs.coinValue(seed) * (GardenDefs.Raid.DayCap - stolenOf(plot))
+		end
+	end
+	return math.max(0, math.floor(value))
+end
+
 -- Coins still waiting in the garden's plain coin crops (what a raid is measured against).
 local function cropValue(garden: any): number
 	local value = 0
@@ -184,7 +199,7 @@ local function buildSnap(player: Player, profile: Data.Profile): any
 			table.insert(plots, { seed = seed.id, readyAt = now + remaining(plot, seed, now) })
 		end
 	end
-	return { name = player.DisplayName, at = now, plotCount = plotCount(garden), plots = plots, traps = table.clone(garden.traps), value = cropValue(garden), raidsOff = garden.raidsOff == true }
+	return { name = player.DisplayName, at = now, plotCount = plotCount(garden), plots = plots, traps = table.clone(garden.traps), value = cropValue(garden), raidable = raidableValue(garden), raidsOff = garden.raidsOff == true }
 end
 
 local function writeSnap(player: Player, userId: number)
@@ -217,7 +232,7 @@ end
 
 local function readSnap(userId: number, fresh: boolean): any?
 	local cached = snapCache[userId]
-	if cached and not fresh and os.clock() - cached.at < SNAP_CACHE then
+	if cached and os.clock() - cached.at < (if fresh then PREVIEW_CACHE else SNAP_CACHE) then
 		return cached.snap
 	end
 	if not snapStore then
@@ -378,9 +393,13 @@ local function mergeNow(player: Player)
 		end
 		profile.garden.lastInbox = now
 		Data.changed(player)
-		touched(player)
+		touched(player, true) -- other servers see the new crop values at once
+		-- The inbox is already empty: write the profile now so a crash cannot lose these events.
+		task.spawn(Data.save, player, false)
 	end
 end
+
+local mergedOnce: { [Player]: boolean } = {}
 
 local function merge(player: Player)
 	if merging[player] or not inboxStore or not Data.isSaved(player) or not Data.get(player) then
@@ -452,20 +471,32 @@ local function raid(player: Player, target: number, entry: any?): (boolean, any)
 		end
 	end
 	local value = math.max(0, math.floor(num(snap.value)))
+	-- What the owner can still really lose. Older snapshots do not carry it.
+	local raidable = if typeof(snap.raidable) == "number" then math.max(0, math.floor(num(snap.raidable))) else math.floor(value * GardenDefs.Raid.DayCap)
 	local raiderKey = tostring(player.UserId)
 	local loot, refused = 0, ""
 	local ok = inboxUpdate(target, function(record)
 		loot, refused = 0, ""
 		local state = record.raid
-		if #record.events >= INBOX_MAX then
-			refused = "That garden is very busy right now. Try again in a minute!"
+		-- Loot of raids the owner's garden has not taken in yet (the owner may be away for days).
+		local unmerged, raiders = 0, 0
+		for _, event in record.events do
+			if typeof(event) == "table" and event.t == "raid" then
+				unmerged += num(event.loot)
+			end
+		end
+		for _ in state.by do
+			raiders += 1
+		end
+		if #record.events >= RAID_EVENTS_MAX or (not entry and raiders >= RAIDERS_MAX) then
+			refused = "That garden is very busy right now. Try again later!"
 		elseif not entry and state.by[raiderKey] then
 			refused = "You already visited that garden today. Try again tomorrow!"
 		elseif not caughtBy then
 			-- The day's cap is fixed by the first raid of the UTC day and never grows.
 			local base = if num(state.base) > 0 then num(state.base) else value
 			local cap = math.floor(base * GardenDefs.Raid.DayCap)
-			loot = math.min(math.floor(math.min(base, value) * GardenDefs.Raid.PerRaid), cap - num(state.taken))
+			loot = math.min(math.floor(math.min(base, value) * GardenDefs.Raid.PerRaid), cap - num(state.taken), raidable - unmerged)
 			if loot <= 0 then
 				loot = 0
 				refused = "That garden has been nibbled enough for today. Leave the rest!"
@@ -523,6 +554,7 @@ end
 function Garden.start()
 	Data.onLoaded(function(player, _profile)
 		merge(player)
+		mergedOnce[player] = true -- garden actions wait for this, so a raid cannot be dodged at join
 		touched(player)
 	end)
 
@@ -541,6 +573,7 @@ function Garden.start()
 		touched(player) -- works while the profile is still loaded; otherwise the last pending one is used
 		writeSnap(player, player.UserId)
 		busy[player], merging[player], pendingSnap[player], snapWrittenAt[player] = nil, nil, nil, nil
+		mergedOnce[player] = nil
 		previews[player], visitSet[player], lastVisit[player] = nil, nil, nil
 	end)
 
@@ -569,7 +602,7 @@ function Garden.start()
 	end)
 
 	local function loaded(player: Player): Data.Profile?
-		return Data.get(player)
+		return if mergedOnce[player] then Data.get(player) else nil
 	end
 	local LOADING = "Still loading, try again in a moment"
 
@@ -767,7 +800,7 @@ function Garden.start()
 		return true, { raidsOn = args.on, canRaidAt = if args.on then num(garden.raidsOnAt) + GardenDefs.Raid.OnWaitSeconds else nil }
 	end)
 
-	Actions.register("garden.visitList", function(player, _args)
+	Actions.register("garden.visitList", function(player, args)
 		return exclusive(player, function()
 			local rows = {}
 			local seen: { [number]: boolean } = {}
@@ -797,6 +830,23 @@ function Garden.start()
 					local userId = typeof(friend) == "table" and friend.VisitorId
 					if typeof(userId) == "number" and userId ~= player.UserId and not seen[userId] then
 						add(userId, cleanName(friend.DisplayName or friend.UserName), false, true, readSnap(userId, false))
+					end
+				end
+			end
+			-- FALLBACK (review finding 7): it is not certain that the server can read a player's
+			-- online friends. The client may send friend user ids it knows; each one is checked
+			-- with IsFriendsWith here, so a made-up id gets nowhere.
+			if typeof(args.friends) == "table" then
+				local checked = 0
+				for _, value in args.friends do
+					checked += 1
+					if checked > 50 then
+						break
+					end
+					local userId = targetId(player, value)
+					if userId and not seen[userId] and isFriend(player, userId) then
+						local snap = readSnap(userId, false)
+						add(userId, cleanName(snap and snap.name), false, true, snap)
 					end
 				end
 			end

@@ -49,7 +49,7 @@ Client call: `local ok, data = Remotes.request():InvokeServer(action, args)`. Wh
 | `garden.placeTrap` | `{ trap = trapId }` | `{ trap, paid, traps = { trapId }, passChance }`. From the bag if owned, otherwise bought. 3 slots, each trap once. |
 | `garden.removeTrap` | `{ trap = trapId }` | `{ trap, traps = { trapId }, passChance }`. The trap goes back into the bag. |
 | `garden.setRaids` | `{ on = boolean }` | `{ raidsOn, canRaidAt (os.time, only when on) }` |
-| `garden.visitList` | none | `{ players = { { userId, name, here, friend, hasGarden, plants, ripe, traps, raidsOn } } }`: everyone in this server plus up to 20 online friends. Must be called before raiding someone (it defines who may be raided). |
+| `garden.visitList` | optional `{ friends = { userId, ... } }` (at most 50 ids the client knows are friends; each is checked on the server) | `{ players = { { userId, name, here, friend, hasGarden, plants, ripe, traps, raidsOn } } }`: everyone in this server plus up to 20 online friends. Must be called before raiding someone (it defines who may be raided). |
 | `garden.water` | `{ userId }` | `{ watersLeft, coins (thank-you paid to the visitor), minutes }` |
 | `garden.gift` | `{ userId, gift = giftId }` | `{ gift, name }` |
 | `garden.raidPreview` | `{ userId }` | `{ userId, name, traps = { { id, name, catch } }, passChance, maxLoot, revenge, alreadyToday, validSeconds }`. Show this as the confirm screen. Required before `garden.raid` and `garden.revenge`; valid 120 s. |

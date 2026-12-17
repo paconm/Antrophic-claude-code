@@ -296,7 +296,7 @@ local function openCapsule(player: Player, args: { [string]: any }): (boolean, a
 		st.capsules -= count
 	else
 		local cost = (capsule.coinPrice or 0) * count
-		if profile.coins < cost then return false, "Not enough coins" end
+		if not (profile.coins >= cost) then return false, "Not enough coins" end
 		profile.coins -= cost
 	end
 	local results = {}
@@ -338,10 +338,10 @@ local function buyCosmetic(player: Player, id: any, currency: any): (boolean, an
 	local price = if currency == "coins" then StoreDefs.CosmeticCoinPrice[def.rarity] else StoreDefs.CosmeticShardPrice[def.rarity]
 	if typeof(price) ~= "number" then return false, "That one cannot be bought here" end
 	if currency == "coins" then
-		if profile.coins < price then return false, "Not enough coins" end
+		if not (profile.coins >= price) then return false, "Not enough coins" end
 		profile.coins -= price
 	else
-		if (profile.shards.any or 0) < price then return false, "Not enough shards" end
+		if not ((profile.shards.any or 0) >= price) then return false, "Not enough shards" end
 		profile.shards.any -= price
 	end
 	profile.cosmetics.owned[def.id] = true
@@ -505,7 +505,7 @@ local function exchange(player: Player, args: { [string]: any }): (boolean, any)
 	local price = StoreDefs.ItemShardPrice[def.rarity]
 	if typeof(price) ~= "number" then return false, "That item cannot be unlocked with shards" end
 	if profile.unlocked[def.id] or profile.purchasedItems[def.id] then return false, "You already own this" end
-	if (profile.shards.any or 0) < price then return false, "Not enough shards" end
+	if not ((profile.shards.any or 0) >= price) then return false, "Not enough shards" end
 	profile.shards.any -= price
 	profile.unlocked[def.id] = true -- the same flag as earning it with wins
 	Data.changed(player)

@@ -77,7 +77,9 @@ Server to client:
 - `Feed(entry)`: `{ line, killer, victim, cause, multi, youGriefed, youFell }`. `cause` is `knockback`, `tiles`, `trap`, `debuff`, `ghost` or `self`. `multi` is nil or a banner text like `"DOUBLE GRIEF"`.
 - `Fx(name, data)`: an effect to draw. Names: `use` `{ item, from, aim, user, delay }`, `projectile` `{ item, from, to, speed }`, `warn` `{ item, at, radius, delay }`, `trap` `{ item, at }`, `swap` `{ a, b }`, `coin` `{ at, who }`, `grief` `{ at, victim }`.
 - `Spin(offer)`: `{ rarity, odds = { Common = %, ... }, cards = { card, card, card }, kept = card?, owned = { card, ... }, pickTime, canReroll, pity, cardChance }`. A card is `{ id, name, rarity, type, desc, counter, level }`.
-- `RoundEnd(summary)`: `{ winner, you = { won, points, griefs, griefsOnHumans, ghostGriefs, coins, awards, itemId, itemLevel, placement, humans, participants }, board = { { name, isBot, griefs, points, won } }, chaos }`.
+- `RoundEnd(summary)`: `{ winner, you = { won, points, griefs, griefsOnHumans, ghostGriefs, coins, awards, itemId, itemLevel, placement, humans, participants, rankPoints }, board = { { name, isBot, griefs, points, won } }, chaos }`. `points` is the round score (bot griefs and the win always count); `rankPoints` is what the round added to the seasonal rank (0 when the round did not count). Show them as two numbers.
+- No `Spin` payload is sent before an "EveryoneMythic" chaos round (`GW_Chaos` says so): the item is handed out, not picked.
+- `Data.onLeaving(callback)` runs before a leaving player's last save; `Progress.forfeit` uses it so that leaving a running round counts as a loss.
 - `Profile(view)`: the saved data the screen needs; see `Data.view` plus fields added with `Data.addView` (`rank`, `season`, `passLevel`, and whatever Store, Daily and Garden add).
 - `Toast(text)`: a short message.
 

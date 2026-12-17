@@ -46,8 +46,13 @@ function Lines.pick(cause: string, killer: string?, victim: string, rng: Random)
 		list = Lines.byCause.self
 	end
 	local line = list[rng:NextInteger(1, #list)]
-	line = string.gsub(line, "{V}", victim)
-	line = string.gsub(line, "{K}", killer or "")
+	-- Functions as replacements: a "%" in a player's name must not be read as a pattern.
+	line = string.gsub(line, "{V}", function()
+		return victim
+	end)
+	line = string.gsub(line, "{K}", function()
+		return killer or ""
+	end)
 	return line
 end
 

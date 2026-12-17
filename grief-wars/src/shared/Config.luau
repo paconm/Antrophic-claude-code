@@ -176,7 +176,7 @@ Config.Unlocks = {
 ----------------------------------------------------------------------
 Config.Season = {
 	LengthDays = 28, -- provisional
-	Epoch = 1767225600, -- 1 January 2026 UTC; season 1 starts here
+	Epoch = 1796083200, -- 1 December 2026 UTC; season 1 starts here. SET THIS TO THE LAUNCH DATE before publishing.
 }
 
 Config.Ranks = {

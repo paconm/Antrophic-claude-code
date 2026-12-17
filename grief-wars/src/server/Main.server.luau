@@ -136,6 +136,7 @@ local function runStarter(player: Player)
 	end
 	starterSlots[slot] = true
 
+	local fine, trouble = pcall(function()
 	Spin.offer(player, Config.Spin.StarterPickTime, false)
 	local deadline = now() + Config.Spin.StarterPickTime
 	while now() < deadline and not Spin.hasPicked(player) and player.Parent do
@@ -155,11 +156,13 @@ local function runStarter(player: Player)
 		botMaxRarity = "Common",
 		onResult = function(who: Player, result: Match.Result)
 			-- The starter round pays coins but does not count for unlocks or rank.
+			-- Private servers pay nothing, like every other round there.
 			local profile = Data.get(who)
-			if profile then
+			if profile and not IS_PRIVATE then
 				profile.coins += result.coins
 				Data.changed(who)
 			end
+			return 0
 		end,
 	})
 	if built then
@@ -176,6 +179,10 @@ local function runStarter(player: Player)
 		end
 	else
 		warn("GRIEF WARS: could not build the starter arena:", match)
+	end
+	end)
+	if not fine then
+		warn("GRIEF WARS: starter round setup failed:", trouble)
 	end
 	starterSlots[slot] = nil
 	inStarter[player] = nil
@@ -213,7 +220,30 @@ for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end
 
+-- Leaving a round that is being played counts as losing it: the kept item and the win
+-- streaks end, so quitting never protects them. Runs from both leave paths, whichever is first.
+local forfeited: { [Player]: boolean } = {}
+local function forfeit(player: Player)
+	local match = matchOf[player]
+	local profile = Data.get(player)
+	if forfeited[player] or not match or not profile then
+		return
+	end
+	forfeited[player] = true
+	task.delay(30, function()
+		forfeited[player] = nil
+	end)
+	local participant = match:find(player)
+	if participant and match.phase == "play" and not match.finished and participant.state ~= "out" then
+		Progress.forfeit(profile, participant.itemId, context(match.options.isStarter, match.options.chaos))
+	end
+end
+Data.onLeaving(function(player, _profile)
+	forfeit(player)
+end)
+
 Players.PlayerRemoving:Connect(function(player)
+	forfeit(player)
 	local match = matchOf[player]
 	if match then
 		match:removePlayer(player)
@@ -245,6 +275,10 @@ end)
 
 Remotes.get("UseItem").OnServerEvent:Connect(function(player, slot, aim)
 	if (slot ~= "main" and slot ~= "pickup") or typeof(aim) ~= "Vector3" or not allowed(player, 0.15) then
+		return
+	end
+	-- Only finite, sane directions (NaN fails every comparison, so it is refused too).
+	if not (math.abs(aim.X) < 1e4 and math.abs(aim.Y) < 1e4 and math.abs(aim.Z) < 1e4) then
 		return
 	end
 	local match = matchOf[player]
@@ -295,7 +329,7 @@ end
 
 local rng = Random.new()
 
-while true do
+local function runRound()
 	while #waitingPlayers() == 0 do
 		task.wait(1)
 	end
@@ -304,6 +338,10 @@ while true do
 	local chaos: string? = nil
 	if roundNumber % Config.Chaos.EveryRounds == 0 then
 		chaos = Config.Chaos.Modifiers[rng:NextInteger(1, #Config.Chaos.Modifiers)]
+		-- Gravity is one setting for the whole server: not while a new player's starter round runs.
+		if chaos == "LowGravity" and next(starterSlots) ~= nil then
+			chaos = "OneHitTiles"
+		end
 	end
 	local counts = not IS_PRIVATE and chaos == nil
 
@@ -314,7 +352,8 @@ while true do
 			setLobbyHud(player, "intermission", ends)
 			player:SetAttribute("GW_Chaos", chaos or "")
 			player:SetAttribute("GW_Mode", serverMode)
-			if not Spin.hasOffer(player) and ends - now() > 3 then
+			-- No spin in an "everyone gets a Mythic" round: the item is handed out, not picked.
+			if chaos ~= "EveryoneMythic" and not Spin.hasOffer(player) and ends - now() > 3 then
 				Spin.offer(player, math.min(Config.Spin.PickTime, ends - now()), counts)
 			end
 		end
@@ -323,7 +362,7 @@ while true do
 
 	local humans = waitingPlayers()
 	if #humans == 0 then
-		continue
+		return
 	end
 	local loadouts: { [Player]: Match.Loadout } = {}
 	for _, player in humans do
@@ -352,13 +391,13 @@ while true do
 		chaos = roundChaos,
 		loadouts = loadouts,
 		onResult = function(who: Player, result: Match.Result)
-			Progress.applyResult(who, result :: any, context(false, roundChaos))
+			return Progress.applyResult(who, result :: any, context(false, roundChaos))
 		end,
 	})
 	if not built then
 		warn("GRIEF WARS: could not build the arena:", match)
 		task.wait(5)
-		continue
+		return
 	end
 	if roundChaos == "LowGravity" then
 		workspace.Gravity = Config.Chaos.LowGravity
@@ -380,5 +419,27 @@ while true do
 		if playerMatch == match then
 			matchOf[player] = nil
 		end
+	end
+end
+
+-- One error must never stop the rounds for the rest of the server's life.
+while true do
+	local ok, problem = pcall(runRound)
+	if not ok then
+		warn("GRIEF WARS: the round loop hit an error and starts again:", problem)
+		workspace.Gravity = normalGravity
+		local broken = currentMatch
+		currentMatch = nil
+		if broken then
+			pcall(function()
+				broken:finish()
+			end)
+			for player, playerMatch in matchOf do
+				if playerMatch == broken then
+					matchOf[player] = nil
+				end
+			end
+		end
+		task.wait(3)
 	end
 end

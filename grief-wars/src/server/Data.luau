@@ -42,6 +42,7 @@ local function template(): Profile
 		bestRank = 1,
 		lifetime = { griefs = 0, wins = 0, rounds = 0, bestStreak = 0 },
 		winStreak = 0,
+		rankedStreak = 0, -- wins in a row in rounds with enough real players (global board)
 		pass = { xp = 0, claimedFree = {}, claimedPaid = {}, paid = false, season = 0 },
 		pendingRewards = {}, -- messages shown on the next join (season rewards, raids)
 		-- daily
@@ -121,70 +122,184 @@ function Data.wait(player: Player): Profile?
 	return profiles[player]
 end
 
+local leavingCallbacks: { (Player, Profile) -> () } = {}
+local left: { [Player]: boolean } = {}
+local pendingSaves = 0
+
+-- Called just before a leaving player's profile is saved for the last time.
+function Data.onLeaving(callback: (Player, Profile) -> ())
+	table.insert(leavingCallbacks, callback)
+end
+
+local function finite(value: any, fallback: number): number
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return fallback
+	end
+	return value
+end
+
+-- Keeps every currency a whole, finite, non-negative number whatever the callers did.
+local function sanitise(profile: Profile)
+	profile.coins = math.clamp(math.floor(finite(profile.coins, 0)), 0, 1e12)
+	profile.spinTickets = math.clamp(math.floor(finite(profile.spinTickets, 0)), 0, 1e9)
+	if typeof(profile.shards) ~= "table" then
+		profile.shards = {}
+	end
+	for id, count in profile.shards do
+		profile.shards[id] = math.clamp(math.floor(finite(count, 0)), 0, 1e9)
+	end
+end
+
+-- One try at taking the lock and reading the profile: "ok", "locked" or "error".
+local function tryLoad(userId: number): (string, Profile?)
+	local dataStore = store
+	if not dataStore then
+		return "error", nil
+	end
+	local profile: Profile? = nil
+	local locked = false
+	local ok, problem = pcall(function()
+		dataStore:UpdateAsync(key(userId), function(old: any)
+			local data = if typeof(old) == "table" then old else template()
+			local lock = data.lock
+			if lock and lock.job ~= game.JobId and os.time() - (lock.at or 0) < LOCK_TIMEOUT then
+				locked = true
+				profile = nil
+				return nil -- another server has this player; do not touch
+			end
+			locked = false
+			data.lock = { job = game.JobId, at = os.time() }
+			profile = data
+			return data
+		end)
+	end)
+	if not ok then
+		warn("GRIEF WARS: loading data failed:", problem)
+		return "error", nil
+	end
+	if locked or not profile then
+		return "locked", nil
+	end
+	return "ok", profile
+end
+
+local function releaseLock(userId: number)
+	local dataStore = store
+	if not dataStore then
+		return
+	end
+	pcall(function()
+		dataStore:UpdateAsync(key(userId), function(old: any)
+			if typeof(old) == "table" and old.lock and old.lock.job == game.JobId then
+				old.lock = nil
+				return old
+			end
+			return nil
+		end)
+	end)
+end
+
+local function adopt(player: Player, profile: Profile, persisted: boolean)
+	fill(profile, template())
+	sanitise(profile)
+	profiles[player] = profile
+	saved[player] = persisted
+	for _, callback in loadedCallbacks do
+		task.spawn(callback, player, profile)
+	end
+	Data.push(player)
+end
+
+-- The save is still held by another server (the player hopped, or that server crashed).
+-- Keep trying until the lock times out, then swap the real profile in.
+local function retryLocked(player: Player)
+	local deadline = os.clock() + LOCK_TIMEOUT + 15
+	while player.Parent and os.clock() < deadline do
+		task.wait(6)
+		if not player.Parent or saved[player] then
+			return
+		end
+		local status, profile = tryLoad(player.UserId)
+		if status == "ok" and profile then
+			if not player.Parent or left[player] then
+				releaseLock(player.UserId)
+				return
+			end
+			adopt(player, profile, true)
+			Remotes.get("Toast"):FireClient(player, "Your save is loaded. Everything from now on is kept.")
+			return
+		end
+	end
+end
+
 function Data.load(player: Player): Profile
 	local profile: Profile? = nil
 	local persisted = false
+	local wasLocked = false
 	if store then
-		local dataStore = store
-		for attempt = 1, 4 do
-			local locked = false
-			local ok, problem = pcall(function()
-				dataStore:UpdateAsync(key(player.UserId), function(old: any)
-					local data = if typeof(old) == "table" then old else template()
-					local lock = data.lock
-					if lock and lock.job ~= game.JobId and os.time() - (lock.at or 0) < LOCK_TIMEOUT then
-						locked = true
-						return nil -- another server has this player; do not touch
-					end
-					locked = false
-					data.lock = { job = game.JobId, at = os.time() }
-					profile = data
-					return data
-				end)
-			end)
-			if ok and profile and not locked then
+		-- A locked save gets three quick tries; a DataStore error gets two. No long waits:
+		-- a new player must be in a round within seconds.
+		local errors = 0
+		for attempt = 1, 3 do
+			local status, loaded = tryLoad(player.UserId)
+			if status == "ok" then
+				profile = loaded
 				persisted = true
 				break
 			end
-			if not ok then
-				warn("GRIEF WARS: loading data failed (try " .. attempt .. "):", problem)
+			wasLocked = status == "locked"
+			if status == "error" then
+				errors += 1
+				if errors >= 2 then
+					break
+				end
 			end
-			profile = nil
-			task.wait(2 * attempt)
-			if not player.Parent then
-				break
+			if attempt < 3 then
+				task.wait(1.5)
+				if not player.Parent then
+					break
+				end
 			end
 		end
 	end
+	if not player.Parent or left[player] then
+		-- Left while loading: give the lock back and keep nothing in memory.
+		if persisted then
+			releaseLock(player.UserId)
+		end
+		local blank = template()
+		return blank
+	end
 	local final = profile or template()
-	fill(final, template())
-	profiles[player] = final
-	saved[player] = persisted
-	if not persisted and player.Parent then
-		Remotes.get("Toast"):FireClient(player, "Saving is paused right now. You can play, but progress from this visit may not be kept.")
+	adopt(player, final, persisted)
+	if not persisted then
+		if wasLocked and store then
+			Remotes.get("Toast"):FireClient(player, "Your save is still closing on another server. It will load in a moment. Progress made before that is not kept.")
+			task.spawn(retryLocked, player)
+		else
+			Remotes.get("Toast"):FireClient(player, "Saving is paused right now. You can play, but progress from this visit may not be kept.")
+		end
 	end
-	for _, callback in loadedCallbacks do
-		task.spawn(callback, player, final)
-	end
-	Data.push(player)
 	return final
 end
 
--- Returns true only when the profile was really written.
-function Data.save(player: Player, release: boolean?): boolean
+-- One write: "ok", "lost" (another server owns the profile now) or "error".
+local function write(player: Player, release: boolean?): string
 	local profile = profiles[player]
-	if not profile or not store or not saved[player] then
-		return false
-	end
 	local dataStore = store
+	if not profile or not dataStore or not saved[player] then
+		return "lost"
+	end
+	sanitise(profile)
 	dirty[player] = nil
 	local written = false
 	local ok, problem = pcall(function()
 		dataStore:UpdateAsync(key(player.UserId), function(old: any)
 			local lock = typeof(old) == "table" and old.lock
-			if lock and lock.job ~= game.JobId and os.time() - (lock.at or 0) < LOCK_TIMEOUT then
+			-- Only the server that holds the lock may write. The timeout is for loading only.
+			if not lock or lock.job ~= game.JobId then
 				written = false
-				return nil -- we lost the lock; never overwrite another server's data
+				return nil
 			end
 			written = true
 			profile.lock = if release then nil else { job = game.JobId, at = os.time() }
@@ -194,12 +309,64 @@ function Data.save(player: Player, release: boolean?): boolean
 	if not ok then
 		dirty[player] = true
 		warn("GRIEF WARS: saving data failed:", problem)
+		return "error"
 	end
-	return ok and written
+	if not written then
+		saved[player] = false
+		if player.Parent then
+			Remotes.get("Toast"):FireClient(player, "Saving is paused: this account is open on another server. Progress from this visit may not be kept.")
+			Data.push(player)
+		end
+		return "lost"
+	end
+	return "ok"
+end
+
+-- Returns true only when the profile was really written.
+function Data.save(player: Player, release: boolean?): boolean
+	return write(player, release) == "ok"
+end
+
+-- The last save of a visit: a few tries, then the profile is dropped from memory.
+local function leaveSave(player: Player)
+	if left[player] then
+		return
+	end
+	left[player] = true
+	pendingSaves += 1
+	local profile = profiles[player]
+	if profile then
+		for _, callback in leavingCallbacks do
+			local ok, problem = pcall(callback, player, profile)
+			if not ok then
+				warn("GRIEF WARS: leave hook failed:", problem)
+			end
+		end
+		for attempt = 1, 3 do
+			if write(player, true) ~= "error" then
+				break
+			end
+			if attempt < 3 then
+				task.wait(attempt)
+			end
+		end
+	end
+	profiles[player] = nil
+	saved[player] = nil
+	dirty[player] = nil
+	pushQueued[player] = nil
+	pendingSaves -= 1
+	task.delay(30, function()
+		left[player] = nil
+	end)
 end
 
 -- Marks the profile as changed and sends the new view to the player soon.
 function Data.changed(player: Player)
+	local profile = profiles[player]
+	if profile then
+		sanitise(profile)
+	end
 	dirty[player] = true
 	Data.push(player)
 end
@@ -251,9 +418,10 @@ end
 
 function Data.addCoins(player: Player, amount: number, _reason: string?): boolean
 	local profile = profiles[player]
-	if not profile then
+	if not profile or typeof(amount) ~= "number" or amount ~= amount or math.abs(amount) == math.huge then
 		return false
 	end
+	sanitise(profile)
 	if amount < 0 and profile.coins + amount < 0 then
 		return false
 	end
@@ -265,27 +433,25 @@ end
 function Data.addShards(player: Player, id: string, amount: number)
 	local profile = profiles[player]
 	if profile then
-		profile.shards[id] = (profile.shards[id] or 0) + amount
+		profile.shards[id] = finite(profile.shards[id], 0) + finite(amount, 0)
 		Data.changed(player)
 	end
 end
 
 function Data.start()
-	Players.PlayerRemoving:Connect(function(player)
-		Data.save(player, true)
-		profiles[player] = nil
-		saved[player] = nil
-		dirty[player] = nil
-		pushQueued[player] = nil
-	end)
+	Players.PlayerRemoving:Connect(leaveSave)
 	game:BindToClose(function()
 		if RunService:IsStudio() then
 			return
 		end
 		for _, player in Players:GetPlayers() do
-			task.spawn(Data.save, player, true)
+			task.spawn(leaveSave, player)
 		end
-		task.wait(3)
+		task.wait(0.5)
+		local deadline = os.clock() + 25
+		while pendingSaves > 0 and os.clock() < deadline do
+			task.wait(0.2)
+		end
 	end)
 	task.spawn(function()
 		while true do

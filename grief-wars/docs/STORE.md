@@ -179,3 +179,8 @@ Put each id in `StoreDefs.luau` in place of the 0. All Robux prices are a **sugg
 - `ProcessReceipt` waits (profile load, save). Check that test purchases, an interrupted purchase and a rejoin each deliver exactly once.
 - `GetPolicyInfoForPlayerAsync` in Studio: use the test policy settings to confirm that nothing with `hidden` is drawn.
 - Roblox requires `ProcessReceipt` to be set in exactly one script: no other module may set it.
+
+## Cosmetics that do not come from the store
+
+- `trail_melon_sparkle`, `skin_cactus_tophat` (garden) and `hat_wobbly_crown` (daily spin) are in `StoreDefs.Cosmetics` with a `source`, so they can be equipped but never bought or pulled from a capsule. `hat` is a sixth category (attribute `GW_Cos_hat`).
+- Battle pass cosmetics are named `pass_s<season>_<level>` (levels 10, 20, 30 of the paid track: a trail, a grief effect, a skin). `StoreDefs.CosmeticById[id]` builds their entry on demand for any season; they are not in the `StoreDefs.Cosmetics` list, so a screen that lists owned cosmetics must also walk `profile.cosmetics.owned`.

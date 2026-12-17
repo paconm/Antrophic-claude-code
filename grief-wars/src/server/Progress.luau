@@ -51,7 +51,7 @@ function Progress.rankOf(points: number): (number, string)
 end
 
 -- What a pass level gives. Free track: coins and tickets. Paid track: more of both plus shards.
-function Progress.passReward(track: string, level: number): { [string]: any }
+function Progress.passReward(track: string, level: number, season: number?): { [string]: any }
 	if track == "free" then
 		if level % 5 == 0 then
 			return { kind = "tickets", amount = 1 }
@@ -59,7 +59,7 @@ function Progress.passReward(track: string, level: number): { [string]: any }
 		return { kind = "coins", amount = 40 + level * 10 }
 	end
 	if level % 10 == 0 then
-		return { kind = "cosmetic", id = "pass_s" .. Progress.seasonNow() .. "_" .. level }
+		return { kind = "cosmetic", id = "pass_s" .. (season or Progress.seasonNow()) .. "_" .. level }
 	elseif level % 5 == 0 then
 		return { kind = "tickets", amount = 2 }
 	elseif level % 2 == 0 then
@@ -72,10 +72,42 @@ local function passLevel(xp: number): number
 	return math.min(Config.Pass.Levels, math.floor(xp / Config.Pass.XpPerLevel))
 end
 
+local function grant(profile: Data.Profile, reward: { [string]: any })
+	if reward.kind == "coins" then
+		profile.coins += reward.amount
+	elseif reward.kind == "tickets" then
+		profile.spinTickets += reward.amount
+	elseif reward.kind == "shards" then
+		profile.shards.any = (profile.shards.any or 0) + reward.amount
+	elseif reward.kind == "cosmetic" then
+		profile.cosmetics.owned[reward.id] = true
+	end
+end
+
 local function rollSeason(player: Player, profile: Data.Profile)
 	local season = Progress.seasonNow()
 	if profile.season == season then
 		return
+	end
+	-- Pass rewards that were reached but not claimed are handed out before the reset.
+	if profile.season > 0 and typeof(profile.pass) == "table" then
+		local claimedCount = 0
+		for level = 1, passLevel(profile.pass.xp or 0) do
+			local slot = tostring(level)
+			if not profile.pass.claimedFree[slot] then
+				profile.pass.claimedFree[slot] = true
+				grant(profile, Progress.passReward("free", level, profile.season))
+				claimedCount += 1
+			end
+			if profile.pass.paid and not profile.pass.claimedPaid[slot] then
+				profile.pass.claimedPaid[slot] = true
+				grant(profile, Progress.passReward("paid", level, profile.season))
+				claimedCount += 1
+			end
+		end
+		if claimedCount > 0 then
+			table.insert(profile.pendingRewards, string.format("%d pass rewards you had not claimed were added for you.", claimedCount))
+		end
 	end
 	if profile.season > 0 and profile.seasonPoints > 0 then
 		local index, name = Progress.rankOf(profile.seasonPoints)
@@ -124,44 +156,45 @@ local function writeGlobal(player: Player, profile: Data.Profile)
 	end)
 end
 
+-- Runs in the background only; board.get just returns the cache.
 local function readGlobal()
-	if os.time() - globalCache.at < 120 then
-		return
-	end
-	globalCache.at = os.time()
-	local function top(name: string): { any }
-		local rows = {}
+	local function top(name: string): { any }?
 		local store = orderedStore(name)
 		if not store then
-			return rows
+			return nil
 		end
 		local ok, pages = pcall(function()
 			return store:GetSortedAsync(false, 20)
 		end)
-		if ok and pages then
-			for rank, entry in pages:GetCurrentPage() do
-				local userId = tonumber(entry.key) or 0
-				local nameOk, userName = pcall(function()
-					return Players:GetNameFromUserIdAsync(userId)
-				end)
-				table.insert(rows, { rank = rank, name = if nameOk then userName else "Player", value = entry.value })
-			end
+		if not ok or not pages then
+			return nil -- keep the old rows
+		end
+		local rows = {}
+		for rank, entry in pages:GetCurrentPage() do
+			local userId = tonumber(entry.key) or 0
+			local nameOk, userName = pcall(function()
+				return Players:GetNameFromUserIdAsync(userId)
+			end)
+			table.insert(rows, { rank = rank, name = if nameOk then userName else "Player", value = entry.value })
 		end
 		return rows
 	end
-	globalCache.griefs = top("GW_Griefs_S" .. Progress.seasonNow())
-	globalCache.streak = top("GW_BestStreak")
+	globalCache.griefs = top("GW_Griefs_S" .. Progress.seasonNow()) or globalCache.griefs
+	globalCache.streak = top("GW_BestStreak") or globalCache.streak
+	globalCache.at = os.time()
 end
 
 ----------------------------------------------------------------------
 -- Applying a round
 ----------------------------------------------------------------------
 
-function Progress.applyResult(player: Player, result: { [string]: any }, context: Context)
+-- Returns the rank points this round gave (0 when the round did not count for rank).
+function Progress.applyResult(player: Player, result: { [string]: any }, context: Context): number
 	local profile = Data.get(player)
 	if not profile then
-		return
+		return 0
 	end
+	rollSeason(player, profile) -- a player online across the season change starts the new season here
 	local messages: { string } = {}
 
 	-- Coins: every public round pays, bots included (owner decision). Private servers pay nothing (provisional).
@@ -182,16 +215,20 @@ function Progress.applyResult(player: Player, result: { [string]: any }, context
 	session.griefs += result.griefs
 	session.streak = if result.won then session.streak + 1 else 0
 
-	-- The kept item: a win keeps it for the next round, a loss gives it up.
 	local def = result.itemId and Items.get(result.itemId)
-	if def and def.rarity ~= "Divine" then
-		profile.kept = if result.won then { id = def.id, level = result.itemLevel } else nil
-	end
 
-	-- No unlock or rank progress in private servers or chaos rounds (spec).
+	-- No unlock or rank progress in private servers or chaos rounds (spec). Such a round
+	-- also never hands out a kept item.
 	if context.private or context.chaos then
 		Data.changed(player)
-		return
+		return 0
+	end
+
+	-- The kept item: a win keeps it for the next round, any loss gives it up.
+	if result.won and def and def.rarity ~= "Divine" then
+		profile.kept = { id = def.id, level = result.itemLevel }
+	elseif not result.won then
+		profile.kept = nil
 	end
 
 	profile.lifetime.rounds += 1
@@ -245,6 +282,10 @@ function Progress.applyResult(player: Player, result: { [string]: any }, context
 	-- Rank, leaderboards and pass XP need enough real players in the round.
 	local ranked = result.humans >= Config.Counts.RankMinHumans
 	local points = result.griefsOnHumans * Config.Score.PointsPerGrief + (if result.won and ranked then Config.Score.PointsPerWin else 0)
+	-- The streak on the global board only counts rounds with enough real players.
+	if ranked then
+		profile.rankedStreak = if result.won then (profile.rankedStreak or 0) + 1 else 0
+	end
 	if ranked and points > 0 then
 		local before = Progress.rankOf(profile.seasonPoints)
 		profile.seasonPoints += points
@@ -256,7 +297,7 @@ function Progress.applyResult(player: Player, result: { [string]: any }, context
 		profile.lifetime.griefs += result.griefsOnHumans
 		if result.won then
 			profile.lifetime.wins += 1
-			profile.lifetime.bestStreak = math.max(profile.lifetime.bestStreak, profile.winStreak)
+			profile.lifetime.bestStreak = math.max(profile.lifetime.bestStreak, profile.rankedStreak or 0)
 		end
 		writeGlobal(player, profile)
 	end
@@ -267,9 +308,29 @@ function Progress.applyResult(player: Player, result: { [string]: any }, context
 		Remotes.get("Toast"):FireClient(player, message)
 	end
 	Data.changed(player)
+	return if ranked then points else 0
+end
+
+-- A player who leaves a running round loses it: no dodging a broken streak by quitting.
+function Progress.forfeit(profile: Data.Profile, itemId: string?, context: Context)
+	if context.private or context.chaos or context.starter then
+		return
+	end
+	profile.winStreak = 0
+	profile.rankedStreak = 0
+	profile.kept = nil
+	if itemId then
+		profile.streaks[itemId] = 0
+	end
 end
 
 function Progress.start()
+	task.spawn(function()
+		while true do
+			pcall(readGlobal)
+			task.wait(120)
+		end
+	end)
 	Data.onLoaded(function(player, profile)
 		rollSeason(player, profile)
 		for _, message in profile.pendingRewards do
@@ -291,7 +352,6 @@ function Progress.start()
 	end)
 
 	Actions.register("board.get", function(_player, _args)
-		readGlobal()
 		local server = {}
 		for player, row in sessionBoard do
 			table.insert(server, { name = player.DisplayName, griefs = row.griefs, streak = row.streak })
@@ -314,11 +374,11 @@ function Progress.start()
 		local profile = Data.get(player)
 		local level = args.level
 		local track = args.track
-		if not profile or typeof(level) ~= "number" or (track ~= "free" and track ~= "paid") then
+		if not profile or typeof(level) ~= "number" or level ~= level or (track ~= "free" and track ~= "paid") then
 			return false, "bad request"
 		end
 		level = math.floor(level)
-		if level < 1 or level > passLevel(profile.pass.xp) then
+		if not (level >= 1 and level <= passLevel(profile.pass.xp)) then
 			return false, "Not reached yet"
 		end
 		if track == "paid" and not profile.pass.paid then
@@ -331,15 +391,7 @@ function Progress.start()
 		end
 		claimed[slot] = true
 		local reward = Progress.passReward(track, level)
-		if reward.kind == "coins" then
-			profile.coins += reward.amount
-		elseif reward.kind == "tickets" then
-			profile.spinTickets += reward.amount
-		elseif reward.kind == "shards" then
-			profile.shards.any = (profile.shards.any or 0) + reward.amount
-		elseif reward.kind == "cosmetic" then
-			profile.cosmetics.owned[reward.id] = true
-		end
+		grant(profile, reward)
 		Data.changed(player)
 		return true, reward
 	end)

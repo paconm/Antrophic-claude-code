@@ -329,6 +329,18 @@ function Daily.start()
 				return false, "The wheel is dizzy. More spins tomorrow!"
 			end
 			if pay == "ticket" then
+				-- Spin tickets can come from the paid pass track, so a ticket spin is a paid random
+				-- reward: refused where the platform says those are restricted.
+				local restricted = false
+				if storeModule and storeModule:IsA("ModuleScript") then
+					local ok, answer = pcall(function()
+						return (require :: any)(storeModule).isRestricted(player)
+					end)
+					restricted = ok and answer == true
+				end
+				if restricted then
+					return false, "Ticket spins are not available for your account. Your free daily spin still is."
+				end
 				if num(profile.spinTickets) < GardenDefs.Spin.TicketPrice then
 					return false, "No spin tickets left"
 				end

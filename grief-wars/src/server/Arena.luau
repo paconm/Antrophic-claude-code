@@ -137,7 +137,11 @@ function Arena.new(origin: Vector3, rings: number, layers: number, seed: number)
 		local rng = Random.new(seed + layer * 7919)
 		local share = if layer == layers then Config.Tile.PermanentShareBottom else Config.Tile.PermanentShare
 		local permanent = pickPermanent(rings, share, rng, above)
-		above = permanent
+		-- Remember every layer so far: islands never sit under each other at any depth.
+		above = table.clone(above)
+		for cell in permanent do
+			above[cell] = true
+		end
 		local layerTiles: { [number]: Tile } = {}
 		local y = self:layerTopY(layer)
 		for q = -rings, rings do

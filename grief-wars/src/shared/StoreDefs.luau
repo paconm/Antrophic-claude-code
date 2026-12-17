@@ -63,10 +63,12 @@ StoreDefs.ReceiptsKept = 50
 
 ----------------------------------------------------------------------
 -- Cosmetics. No gameplay effect, ever. `source` marks ones that are not in capsules or the
--- shard/coin shop ("vip" = comes with the VIP pass).
+-- shard/coin shop ("vip" = comes with the VIP pass, "garden" = grown in the Grief Garden,
+-- "daily" = daily spin prize, "pass" = battle pass reward; pass rewards are made on demand,
+-- see the CosmeticById lookup below).
 ----------------------------------------------------------------------
-StoreDefs.Categories = { "skin", "trail", "grief", "fall", "emote" }
-StoreDefs.CategoryNames = { skin = "Skins", trail = "Trails", grief = "Grief effects", fall = "Fall animations", emote = "Emotes" }
+StoreDefs.Categories = { "skin", "trail", "grief", "fall", "emote", "hat" }
+StoreDefs.CategoryNames = { skin = "Skins", trail = "Trails", grief = "Grief effects", fall = "Fall animations", emote = "Emotes", hat = "Hats" }
 StoreDefs.CosmeticRarities = { "Common", "Rare", "Epic", "Legendary" }
 
 StoreDefs.Cosmetics = {
@@ -121,6 +123,10 @@ StoreDefs.Cosmetics = {
 	{ id = "emote_victory_nap", name = "Victory Nap", category = "emote", rarity = "Epic" },
 	{ id = "emote_robot_reboot", name = "Robot Reboot", category = "emote", rarity = "Epic" },
 	{ id = "emote_one_duck_band", name = "One-Duck Band", category = "emote", rarity = "Legendary" },
+	-- Prizes from the garden and the daily spin (ids must match GardenDefs) ----------
+	{ id = "trail_melon_sparkle", name = "Melon Sparkle Trail", category = "trail", rarity = "Epic", source = "garden" },
+	{ id = "skin_cactus_tophat", name = "Cactus Top Hat", category = "skin", rarity = "Epic", source = "garden" },
+	{ id = "hat_wobbly_crown", name = "Wobbly Crown", category = "hat", rarity = "Legendary", source = "daily" },
 } :: { Cosmetic }
 
 ----------------------------------------------------------------------
@@ -181,6 +187,27 @@ for _, cosmetic in StoreDefs.Cosmetics do
 		table.insert(StoreDefs.Pool[cosmetic.rarity], cosmetic)
 	end
 end
+
+-- Battle pass cosmetics are named "pass_s<season>_<level>" (levels 10, 20 and 30 of the paid
+-- track). They exist for every season without a list: the lookup builds them when asked.
+local PASS_COSMETICS = {
+	[10] = { category = "trail", name = "Pass Trail" },
+	[20] = { category = "grief", name = "Pass Grief Effect" },
+	[30] = { category = "skin", name = "Pass Champion Skin" },
+}
+setmetatable(StoreDefs.CosmeticById :: any, {
+	__index = function(_, id: any): Cosmetic?
+		if typeof(id) ~= "string" then
+			return nil
+		end
+		local season, level = string.match(id, "^pass_s(%d+)_(%d+)$")
+		local kind = level and PASS_COSMETICS[tonumber(level) :: number]
+		if not season or not kind then
+			return nil
+		end
+		return { id = id, name = "Season " .. season .. " " .. kind.name, category = kind.category, rarity = "Epic", source = "pass" }
+	end,
+})
 
 function StoreDefs.pass(key: string): Pass?
 	for _, pass in StoreDefs.Passes do
